@@ -13,8 +13,9 @@ import type { Copy } from "../components/IntegrationsPage.astro";
 // The nav's Integrations link points here.
 //
 // CAPABILITY WARNINGS for anyone editing this page (docs/what-ships.md,
-// connectors checked in the app on 21 October 2026):
-//   - Salla, Zid, Easy Orders, LinkedIn Ads, Google Analytics and HubSpot
+// connectors checked in the app on 21 October 2026, Google Analytics on
+// 4 December 2026):
+//   - Salla, Zid, Easy Orders, LinkedIn Ads and HubSpot
 //     are not open to everyone yet (what-ships.md has why). Each sits in its
 //     own group with `soon: true`: greyed, tagged "Coming soon", nothing else.
 //   - Never say on the page what a connector is waiting on, or that it is
@@ -66,7 +67,7 @@ const copy: Copy = {
       intro: "What happens after the click, and anything the platforms do not report.",
       rows: [
         { icon: "google_sheets", name: "Google Sheets", body: "Import a sheet as a data source. Import only: AdFunnl never writes to it." },
-        { icon: "google_analytics", name: "Google Analytics", body: "Sessions and on-site results from GA4.", soon: true },
+        { icon: "google_analytics", name: "Google Analytics", body: "Sessions, engaged sessions, new users, page views, engagement time, key events, purchases and revenue from GA4, as dashboard widgets. Kept apart from ad platform and store totals, so nothing is counted twice." },
         { icon: "hubspot", name: "HubSpot", body: "New newsletter subscribers, and how each send performed.", soon: true },
       ],
     },
@@ -101,7 +102,7 @@ const copy: Copy = {
 <Layout
   title="Integrations"
   seoTitle="Integrations: ad platforms, stores and AI · AdFunnl"
-  description="What AdFunnl connects to: Meta, TikTok, Snapchat and Google, Shopify, Bosta, Google Sheets, Claude and ChatGPT, and what is coming next."
+  description="What AdFunnl connects to: Meta, TikTok, Snapchat and Google, Shopify, Bosta, Google Sheets, Google Analytics, Claude and ChatGPT, and what is coming next."
 >
   <IntegrationsPage copy={copy} />
 </Layout>

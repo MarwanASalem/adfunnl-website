@@ -6,7 +6,7 @@ AdFunnl is a web app at https://app.adfunnl.com, operated by Funnl Suite LLC in 
 
 ## What it does
 
-- Connect: Meta, TikTok, Snapchat and Google Ads, plus Shopify, Bosta and Google Sheets import. Coming next: Salla, Zid and Easy Orders stores, LinkedIn Ads, Google Analytics and HubSpot. Data syncs on a schedule set by the plan, from every 12 hours down to hourly.
+- Connect: Meta, TikTok, Snapchat and Google Ads, plus Shopify, Bosta, Google Analytics (GA4 website metrics such as sessions, key events, purchases and revenue, kept apart from ad and store totals) and Google Sheets import. Coming next: Salla, Zid and Easy Orders stores, LinkedIn Ads and HubSpot. Data syncs on a schedule set by the plan, from every 12 hours down to hourly.
 - Visualize: a freeform drag-and-drop dashboard builder with KPI tiles, charts, tables, funnels, geo maps and creative galleries. Blended ROAS, spend, purchases and revenue across platforms, product-level ROAS from store data, and comparison against the prior period.
 - Ready-made reports: Ads manager (every campaign from every ad platform in one table, down to the ad, with on and off switches and budgets for Meta and TikTok), Ads timeline (daily figures, blended and per platform, with the change log marked) and Audience insights (region, gender, age, device and placement, from Meta and Snapchat). Saved views keep dates, filters and formatting.
 - Creative analysis: ads ranked by a composite score (Best Creatives) on Meta, TikTok and Snapchat, ad fatigue tracking on every ad platform, spend timeline per ad, and hook and hold video retention on Meta.

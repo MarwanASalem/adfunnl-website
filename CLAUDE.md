@@ -27,6 +27,9 @@ These are not preferences. A copy change that breaks one of these is wrong.
    page. Do not add one back until that changes. The one exception is the
    affiliate program page (`/affiliates` and its twin): its button is
    `Apply to the program` (`قدّم على البرنامج`), to `${APP_URL}/affiliate/join`.
+   The second is the ads landing page (`/start` and its twin, not in the
+   menu, noindex): its button is `Get in touch` (`تواصل معنا`), which sends
+   the form to the app's Leads (`POST /api/v1/public/leads`).
 5. **Never claim a capability without checking `docs/what-ships.md`.** That file
    is the list of what the site may claim, and it has a "Do not claim" section
    for things that sound true and are not. This repo and the app repo are not

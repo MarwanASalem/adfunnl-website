@@ -1,0 +1,141 @@
+---
+// The ads landing page form (/start and /ar/start). Not in the menu: ads link
+// here. It posts the details to the app (POST /api/v1/public/leads), where the
+// team sees them in /admin → Leads, together with where the visitor came from
+// (the first-visit source src/scripts/attribution.ts keeps). Its button is the
+// second exception to the Start free rule (CLAUDE.md rule 4).
+export interface Copy {
+  hero: { heading: string; body: string };
+  form: {
+    name: string; email: string; phone: string; phoneHint: string;
+    type: string; brand: string; agency: string;
+    website: string; websiteHint: string; submit: string; sending: string;
+  };
+  done: { heading: string; body: string };
+  error: string;
+}
+
+interface Props {
+  copy: Copy;
+  locale: "en" | "ar";
+}
+const { copy, locale } = Astro.props;
+const API = "https://api.adfunnl.com/api/v1/public/leads";
+const CODES = [
+  ["+971", "UAE"], ["+966", "KSA"], ["+20", "EG"], ["+965", "KW"], ["+974", "QA"], ["+973", "BH"], ["+968", "OM"], ["+962", "JO"],
+];
+const card = "rounded-[1.6rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-7 shadow-[0_18px_34px_-20px_rgba(43,29,97,.28)] ring-1 ring-[rgba(87,56,201,.06)]";
+const input = "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100";
+const label = "block text-sm font-medium text-zinc-700";
+---
+
+<section class="relative overflow-hidden bg-white px-6 pt-16 pb-20 sm:pt-20">
+  <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_55%_at_50%_-15%,#e6e1fb,transparent)]"></div>
+  <div class="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-start">
+    <div>
+      <h1 class="font-display text-4xl font-bold tracking-tight text-zinc-950 sm:text-5xl">{copy.hero.heading}</h1>
+      <p class="mt-5 text-lg leading-relaxed text-zinc-500">{copy.hero.body}</p>
+    </div>
+
+    <div class={card}>
+      <form id="lead-form" class="space-y-4" novalidate data-api={API} data-locale={locale} data-error={copy.error} data-sending={copy.form.sending}>
+        <label class={label}>{copy.form.name}
+          <input name="full_name" required autocomplete="name" maxlength="120" class={input} />
+        </label>
+        <label class={label}>{copy.form.email}
+          <input name="email" type="email" required autocomplete="email" dir="ltr" maxlength="200" class={input} />
+        </label>
+        <div>
+          <span class={label}>{copy.form.phone}</span>
+          <div class="mt-1.5 flex gap-2" dir="ltr">
+            <select name="code" class="rounded-xl border border-zinc-200 bg-white px-2 py-2.5 text-[15px] text-zinc-900">
+              {CODES.map(([code, c]) => <option value={code}>{c} {code}</option>)}
+            </select>
+            <input name="phone" type="tel" required autocomplete="tel-national" inputmode="tel" maxlength="20"
+              class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
+          </div>
+          <p class="mt-1 text-xs text-zinc-400">{copy.form.phoneHint}</p>
+        </div>
+        <fieldset>
+          <legend class={label}>{copy.form.type}</legend>
+          <div class="mt-1.5 grid gap-2 sm:grid-cols-2">
+            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-800 has-[:checked]:border-violet-400 has-[:checked]:bg-violet-50">
+              <input type="radio" name="client_type" value="brand" required class="accent-violet-600" /> {copy.form.brand}
+            </label>
+            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-800 has-[:checked]:border-violet-400 has-[:checked]:bg-violet-50">
+              <input type="radio" name="client_type" value="agency" required class="accent-violet-600" /> {copy.form.agency}
+            </label>
+          </div>
+        </fieldset>
+        <label class={label}>{copy.form.website} <span class="font-normal text-zinc-400">{copy.form.websiteHint}</span>
+          <input name="website" autocomplete="url" dir="ltr" maxlength="300" class={input} />
+        </label>
+        <!-- Left empty by people; bots fill it in, and the app drops those. -->
+        <input name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" />
+        <p id="lead-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
+        <button type="submit" class="w-full rounded-full bg-violet-600 px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60">{copy.form.submit}</button>
+      </form>
+
+      <div id="lead-done" class="hidden text-center" role="status">
+        <h2 class="font-display text-2xl font-bold text-zinc-950">{copy.done.heading}</h2>
+        <p class="mt-3 text-zinc-500">{copy.done.body}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const form = document.getElementById("lead-form") as HTMLFormElement | null;
+  const done = document.getElementById("lead-done");
+  const errorBox = document.getElementById("lead-error");
+
+  // The first-visit source src/scripts/attribution.ts keeps (utm_*, src_ref, src_lp).
+  function siteSource(): Record<string, string> {
+    try {
+      const raw = localStorage.getItem("adfunnl.siteSource");
+      return raw ? (JSON.parse(raw).source ?? {}) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const button = form.querySelector("button[type=submit]") as HTMLButtonElement;
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = form.dataset.sending ?? label;
+    errorBox?.classList.add("hidden");
+    const clientType = String(data.get("client_type") ?? "");
+    try {
+      const res = await fetch(form.dataset.api!, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: data.get("full_name"),
+          email: data.get("email"),
+          phone: `${data.get("code")} ${String(data.get("phone") ?? "").replace(/^0+/, "")}`,
+          client_type: clientType,
+          website: data.get("website"),
+          locale: form.dataset.locale,
+          company_url: data.get("company_url"),
+          source: { ...siteSource(), src_lp: location.pathname },
+        }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      form.classList.add("hidden");
+      done?.classList.remove("hidden");
+      // For the ad pixels in GTM: a lead, never the person's details.
+      (window.dataLayer ??= []).push({ event: "web_lead_submit", site_section: "web", client_type: clientType });
+    } catch {
+      if (errorBox) {
+        errorBox.textContent = form.dataset.error ?? "";
+        errorBox.classList.remove("hidden");
+      }
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+</script>

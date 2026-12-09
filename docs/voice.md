@@ -23,8 +23,9 @@ disagree, `CLAUDE.md` wins.
   media buyers, and the short form reads as somebody making a purchase. The
   hook enforces this, which is why this line does not spell out the short form.
 - The CTA is `Start free`, on every page. Nothing else. No demo button,
-  because demos are not offered right now. The one exception is the affiliate
-  program page, whose button is `Apply to the program`.
+  because demos are not offered right now. The exceptions are the affiliate
+  program page, whose button is `Apply to the program`, and the ads landing
+  page (`/start`), whose button is `Get in touch`.
 - No invented numbers, customers, testimonials or percentages.
 - Capability claims come from `what-ships.md`, including its "Do not claim"
   list. The app repo is not connected to this one, so nothing warns you when

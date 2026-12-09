@@ -1,0 +1,47 @@
+---
+import Layout from "../layouts/Layout.astro";
+import StartPage from "../components/StartPage.astro";
+import type { Copy } from "../components/StartPage.astro";
+
+// ── The brief ─────────────────────────────────────────────────────────
+//   Who     People who clicked an AdFunnl ad: brands running their own ads,
+//           and agencies or freelancers running ads for clients.
+//   Promise A person from the team messages them on WhatsApp to set
+//           AdFunnl up with them, in English or Arabic.
+//   Action  Get in touch (the second page whose button is not Start free,
+//           see CLAUDE.md rule 4).
+//
+// Rules for anyone editing this page:
+//   - Ads only: not in the menu, and noindex.
+//   - No reply-time promise. Nothing measures how fast we answer.
+//   - Hussein owns this copy; it is a first version.
+
+const copy: Copy = {
+  hero: {
+    heading: "See all your ads in one place",
+    body: "AdFunnl brings Meta, TikTok, Snapchat and Google into one dashboard, with Ada, an AI analyst that reads your numbers for you. Leave your details and a person from our team will message you on WhatsApp to set it up with you.",
+  },
+  form: {
+    name: "Full name",
+    email: "Email",
+    phone: "Phone (WhatsApp)",
+    phoneHint: "We'll message you on this number.",
+    type: "Who do you run ads for?",
+    brand: "My own brand",
+    agency: "My clients (agency or freelancer)",
+    website: "Website or Instagram",
+    websiteHint: "(optional)",
+    submit: "Get in touch",
+    sending: "Sending…",
+  },
+  done: {
+    heading: "Thanks, we have your details",
+    body: "A person from our team will message you on WhatsApp.",
+  },
+  error: "Something went wrong. Check your details and try again.",
+};
+---
+
+<Layout title="Get in touch" seoTitle="Get in touch with AdFunnl" description="Leave your details and the AdFunnl team will message you on WhatsApp to set it up with you." noindex>
+  <StartPage copy={copy} locale="en" />
+</Layout>

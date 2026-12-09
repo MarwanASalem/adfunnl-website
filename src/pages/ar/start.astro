@@ -1,0 +1,36 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import StartPage from "../../components/StartPage.astro";
+import type { Copy } from "../../components/StartPage.astro";
+
+// Arabic twin of src/pages/start.astro: same brief and rules.
+
+const copy: Copy = {
+  hero: {
+    heading: "كل إعلاناتك في مكان واحد",
+    body: "يجمع AdFunnl إعلاناتك على Meta وTikTok وSnapchat وGoogle في لوحة واحدة، مع Ada، محللة بالذكاء الاصطناعي تقرأ أرقامك نيابةً عنك. اترك بياناتك وسيتواصل معك أحد أفراد فريقنا على واتساب لتجهيزه معك.",
+  },
+  form: {
+    name: "الاسم الكامل",
+    email: "البريد الإلكتروني",
+    phone: "رقم الهاتف (واتساب)",
+    phoneHint: "سنراسلك على هذا الرقم.",
+    type: "لمن تدير الإعلانات؟",
+    brand: "علامتي التجارية",
+    agency: "عملائي (وكالة أو مستقل)",
+    website: "الموقع أو حساب إنستغرام",
+    websiteHint: "(اختياري)",
+    submit: "تواصل معنا",
+    sending: "جارٍ الإرسال…",
+  },
+  done: {
+    heading: "شكرًا، وصلتنا بياناتك",
+    body: "سيتواصل معك أحد أفراد فريقنا على واتساب.",
+  },
+  error: "حدث خطأ. راجع بياناتك وحاول مرة أخرى.",
+};
+---
+
+<Layout title="تواصل معنا" seoTitle="تواصل مع AdFunnl" description="اترك بياناتك وسيتواصل معك فريق AdFunnl على واتساب لتجهيزه معك." locale="ar" noindex>
+  <StartPage copy={copy} locale="ar" />
+</Layout>

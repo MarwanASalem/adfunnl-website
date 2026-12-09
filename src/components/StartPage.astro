@@ -7,12 +7,14 @@
 export interface Copy {
   hero: { heading: string; body: string };
   form: {
-    name: string; email: string; phone: string; phoneHint: string;
+    name: string; email: string; phone: string; phoneHint: string; code: string; other: string;
     type: string; brand: string; agency: string;
     website: string; websiteHint: string; submit: string; sending: string;
   };
   done: { heading: string; body: string };
   error: string;
+  tooMany: string;
+  failed: string;
 }
 
 interface Props {
@@ -38,7 +40,7 @@ const label = "block text-sm font-medium text-zinc-700";
     </div>
 
     <div class={card}>
-      <form id="lead-form" class="space-y-4" novalidate data-api={API} data-locale={locale} data-error={copy.error} data-sending={copy.form.sending}>
+      <form id="lead-form" class="space-y-4" novalidate data-api={API} data-locale={locale} data-error={copy.error} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
         <label class={label}>{copy.form.name}
           <input name="full_name" required autocomplete="name" maxlength="120" class={input} />
         </label>
@@ -48,8 +50,10 @@ const label = "block text-sm font-medium text-zinc-700";
         <div>
           <span class={label}>{copy.form.phone}</span>
           <div class="mt-1.5 flex gap-2" dir="ltr">
-            <select name="code" class="rounded-xl border border-zinc-200 bg-white px-2 py-2.5 text-[15px] text-zinc-900">
+            <select name="code" required aria-label={copy.form.code} class="rounded-xl border border-zinc-200 bg-white px-2 py-2.5 text-[15px] text-zinc-900">
+              <option value="" disabled selected>{copy.form.code}</option>
               {CODES.map(([code, c]) => <option value={code}>{c} {code}</option>)}
+              <option value="+">{copy.form.other}</option>
             </select>
             <input name="phone" type="tel" required autocomplete="tel-national" inputmode="tel" maxlength="20"
               class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
@@ -99,6 +103,21 @@ const label = "block text-sm font-medium text-zinc-700";
     }
   }
 
+  // One phone number with its country code, however it was typed: a full
+  // international number (+20…, 0020…) wins over the picked code; otherwise
+  // the picked code plus the number without its leading zero, and without the
+  // code again if they typed it too. "Other" (+) means type the full number.
+  function phoneNumber(code: string, typed: string): string {
+    const raw = typed.replace(/[\s\-()]/g, "");
+    if (raw.startsWith("+")) return raw;
+    if (raw.startsWith("00")) return `+${raw.slice(2)}`;
+    const digits = raw.replace(/\D/g, "");
+    const cc = code.replace(/\D/g, "");
+    if (!cc) return `+${digits}`;
+    const local = digits.startsWith(cc) && digits.length > cc.length + 7 ? digits.slice(cc.length) : digits.replace(/^0+/, "");
+    return `+${cc}${local}`;
+  }
+
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!form.reportValidity()) return;
@@ -116,7 +135,7 @@ const label = "block text-sm font-medium text-zinc-700";
         body: JSON.stringify({
           full_name: data.get("full_name"),
           email: data.get("email"),
-          phone: `${data.get("code")} ${String(data.get("phone") ?? "").replace(/^0+/, "")}`,
+          phone: phoneNumber(String(data.get("code") ?? ""), String(data.get("phone") ?? "")),
           client_type: clientType,
           website: data.get("website"),
           locale: form.dataset.locale,
@@ -124,14 +143,15 @@ const label = "block text-sm font-medium text-zinc-700";
           source: { ...siteSource(), src_lp: location.pathname },
         }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw new Error(res.status === 429 ? "too_many" : res.status === 422 ? "invalid" : "failed");
       form.classList.add("hidden");
       done?.classList.remove("hidden");
       // For the ad pixels in GTM: a lead, never the person's details.
       (window.dataLayer ??= []).push({ event: "web_lead_submit", site_section: "web", client_type: clientType });
-    } catch {
+    } catch (err) {
+      const kind = err instanceof Error ? err.message : "failed";
       if (errorBox) {
-        errorBox.textContent = form.dataset.error ?? "";
+        errorBox.textContent = (kind === "too_many" ? form.dataset.tooMany : kind === "invalid" ? form.dataset.error : form.dataset.failed) ?? "";
         errorBox.classList.remove("hidden");
       }
       button.disabled = false;

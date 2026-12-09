@@ -8,6 +8,8 @@ export interface Copy {
   hero: { heading: string; body: string };
   form: {
     name: string; email: string; phone: string; phoneHint: string; code: string; other: string;
+    /** Country names for the code picker, keyed by dialling code. */
+    countries: Record<string, string>;
     type: string; brand: string; brandDesc: string; agency: string; agencyDesc: string;
     website: string; websiteHint: string; submit: string; sending: string;
   };
@@ -29,9 +31,7 @@ const types = [
   { value: "brand", title: copy.form.brand, desc: copy.form.brandDesc },
 ];
 const API = "https://api.adfunnl.com/api/v1/public/leads";
-const CODES = [
-  ["+971", "UAE"], ["+966", "KSA"], ["+20", "EG"], ["+965", "KW"], ["+974", "QA"], ["+973", "BH"], ["+968", "OM"], ["+962", "JO"],
-];
+const CODES = ["+971", "+966", "+20", "+965", "+974", "+973", "+968", "+962"];
 const card = "rounded-[1.6rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-7 shadow-[0_18px_34px_-20px_rgba(43,29,97,.28)] ring-1 ring-[rgba(87,56,201,.06)]";
 const input = "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100";
 const label = "block text-sm font-medium text-zinc-700";
@@ -58,7 +58,7 @@ const label = "block text-sm font-medium text-zinc-700";
           <div class="mt-1.5 flex gap-2" dir="ltr">
             <select name="code" required aria-label={copy.form.code} class="rounded-xl border border-zinc-200 bg-white px-2 py-2.5 text-[15px] text-zinc-900">
               <option value="" disabled selected>{copy.form.code}</option>
-              {CODES.map(([code, c]) => <option value={code}>{c} {code}</option>)}
+              {CODES.map((code) => <option value={code}>{copy.form.countries[code] ?? code} {code}</option>)}
               <option value="+">{copy.form.other}</option>
             </select>
             <input name="phone" type="tel" required autocomplete="tel-national" inputmode="tel" maxlength="20"

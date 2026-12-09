@@ -8,11 +8,12 @@ export interface Copy {
   hero: { heading: string; body: string };
   form: {
     name: string; email: string; phone: string; phoneHint: string; code: string; other: string;
-    type: string; brand: string; agency: string;
+    type: string; brand: string; brandDesc: string; agency: string; agencyDesc: string;
     website: string; websiteHint: string; submit: string; sending: string;
   };
   done: { heading: string; body: string };
   error: string;
+  phoneInvalid: string;
   tooMany: string;
   failed: string;
 }
@@ -22,6 +23,11 @@ interface Props {
   locale: "en" | "ar";
 }
 const { copy, locale } = Astro.props;
+// Agencies first: most of the people the ads reach run ads for clients.
+const types = [
+  { value: "agency", title: copy.form.agency, desc: copy.form.agencyDesc },
+  { value: "brand", title: copy.form.brand, desc: copy.form.brandDesc },
+];
 const API = "https://api.adfunnl.com/api/v1/public/leads";
 const CODES = [
   ["+971", "UAE"], ["+966", "KSA"], ["+20", "EG"], ["+965", "KW"], ["+974", "QA"], ["+973", "BH"], ["+968", "OM"], ["+962", "JO"],
@@ -40,7 +46,7 @@ const label = "block text-sm font-medium text-zinc-700";
     </div>
 
     <div class={card}>
-      <form id="lead-form" class="space-y-4" novalidate data-api={API} data-locale={locale} data-error={copy.error} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
+      <form id="lead-form" class="space-y-4" novalidate data-api={API} data-locale={locale} data-error={copy.error} data-phone-invalid={copy.phoneInvalid} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
         <label class={label}>{copy.form.name}
           <input name="full_name" required autocomplete="name" maxlength="120" class={input} />
         </label>
@@ -62,13 +68,38 @@ const label = "block text-sm font-medium text-zinc-700";
         </div>
         <fieldset>
           <legend class={label}>{copy.form.type}</legend>
-          <div class="mt-1.5 grid gap-2 sm:grid-cols-2">
-            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-800 has-[:checked]:border-violet-400 has-[:checked]:bg-violet-50">
-              <input type="radio" name="client_type" value="brand" required class="accent-violet-600" /> {copy.form.brand}
-            </label>
-            <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-800 has-[:checked]:border-violet-400 has-[:checked]:bg-violet-50">
-              <input type="radio" name="client_type" value="agency" required class="accent-violet-600" /> {copy.form.agency}
-            </label>
+          <div class="mt-2 grid gap-3 sm:grid-cols-2">
+            {types.map((o) => (
+              <label class="group relative flex cursor-pointer flex-col gap-2 rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-violet-300 hover:shadow-[0_12px_24px_-18px_rgba(43,29,97,.4)] has-[:checked]:border-violet-500 has-[:checked]:bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] has-[:checked]:ring-2 has-[:checked]:ring-violet-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violet-300">
+                <input type="radio" name="client_type" value={o.value} required class="peer sr-only" />
+                <span class="absolute end-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-300 bg-white peer-checked:border-violet-600 peer-checked:bg-violet-600">
+                  <svg viewBox="0 0 12 12" class="h-3 w-3 text-white" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </span>
+                <svg viewBox="0 0 48 48" class="h-11 w-11" aria-hidden="true">
+                  <defs>
+                    <linearGradient id={`g-${o.value}`} x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#ffffff" /><stop offset=".55" stop-color="#ece7fd" /><stop offset="1" stop-color="#a796ef" />
+                    </linearGradient>
+                  </defs>
+                  {o.value === "agency" ? (
+                    <>
+                      <rect x="16" y="7" width="22" height="16" rx="4" fill={`url(#g-${o.value})`} stroke="#fff" opacity=".7" />
+                      <rect x="12" y="15" width="22" height="16" rx="4" fill={`url(#g-${o.value})`} stroke="#fff" opacity=".85" />
+                      <rect x="8" y="23" width="22" height="16" rx="4" fill={`url(#g-${o.value})`} stroke="#fff" />
+                      <rect x="12" y="29" width="10" height="2.5" rx="1.25" fill="#5738c9" opacity=".45" />
+                    </>
+                  ) : (
+                    <>
+                      <path d="M16 17a8 8 0 0 1 16 0" fill="none" stroke="#a796ef" stroke-width="2.5" stroke-linecap="round" />
+                      <rect x="10" y="17" width="28" height="22" rx="5" fill={`url(#g-${o.value})`} stroke="#fff" />
+                      <circle cx="24" cy="27" r="3" fill="#5738c9" opacity=".45" />
+                    </>
+                  )}
+                </svg>
+                <span class="pe-6 text-[15px] font-semibold text-[#1e1b4b]">{o.title}</span>
+                <span class="text-[13px] leading-snug text-zinc-500">{o.desc}</span>
+              </label>
+            ))}
           </div>
         </fieldset>
         <label class={label}>{copy.form.website} <span class="font-normal text-zinc-400">{copy.form.websiteHint}</span>
@@ -118,10 +149,39 @@ const label = "block text-sm font-medium text-zinc-700";
     return `+${cc}${local}`;
   }
 
+  // Mobile numbers per country code: how many digits follow the code, and
+  // how they start. Anything else (Other) must be a plausible international
+  // number: 8 to 15 digits in all.
+  const MOBILE: Record<string, { length: number; start: RegExp }> = {
+    "971": { length: 9, start: /^5/ },        // UAE
+    "966": { length: 9, start: /^5/ },        // Saudi Arabia
+    "20":  { length: 10, start: /^1[0125]/ }, // Egypt
+    "965": { length: 8, start: /^[569]/ },    // Kuwait
+    "974": { length: 8, start: /^[3567]/ },   // Qatar
+    "973": { length: 8, start: /^[36]/ },     // Bahrain
+    "968": { length: 8, start: /^[79]/ },     // Oman
+    "962": { length: 9, start: /^7[789]/ },   // Jordan
+  };
+
+  function phoneValid(full: string): boolean {
+    const digits = full.replace(/\D/g, "");
+    const code = Object.keys(MOBILE).find((c) => digits.startsWith(c));
+    if (!code) return digits.length >= 8 && digits.length <= 15;
+    const rest = digits.slice(code.length);
+    return rest.length === MOBILE[code].length && MOBILE[code].start.test(rest);
+  }
+
+  const phoneInput = form?.querySelector("input[name=phone]") as HTMLInputElement | null;
+  phoneInput?.addEventListener("input", () => phoneInput.setCustomValidity(""));
+
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!form.reportValidity()) return;
     const data = new FormData(form);
+    const phone = phoneNumber(String(data.get("code") ?? ""), String(data.get("phone") ?? ""));
+    if (phoneInput && data.get("code") && String(data.get("phone") ?? "").trim() && !phoneValid(phone)) {
+      phoneInput.setCustomValidity(form.dataset.phoneInvalid ?? "");
+    }
+    if (!form.reportValidity()) return;
     const button = form.querySelector("button[type=submit]") as HTMLButtonElement;
     const label = button.textContent;
     button.disabled = true;
@@ -135,7 +195,7 @@ const label = "block text-sm font-medium text-zinc-700";
         body: JSON.stringify({
           full_name: data.get("full_name"),
           email: data.get("email"),
-          phone: phoneNumber(String(data.get("code") ?? ""), String(data.get("phone") ?? "")),
+          phone,
           client_type: clientType,
           website: data.get("website"),
           locale: form.dataset.locale,

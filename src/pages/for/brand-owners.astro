@@ -1,0 +1,140 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import BrandOwnersPage from "../../components/BrandOwnersPage.astro";
+import type { Copy } from "../../components/BrandOwnersPage.astro";
+import { faqPage } from "../../data/plans";
+
+// ── The brief ─────────────────────────────────────────────────────────
+//   Who     The person who owns an ecommerce brand and pays for its ads,
+//           whether they run the ads themselves or pay an agency or a
+//           freelance media buyer. Not an agency: the other three persona
+//           pages cover agencies.
+//   Promise See what your ad money actually earned, across every platform,
+//           without waiting for someone to send you a report.
+//   Action  Start free.
+//
+// ── Pains (R11) ───────────────────────────────────────────────────────
+//   - Every platform claims the same sale, so platform revenue adds up to
+//     more than the store took in.
+//   - Spend in dollars, revenue in pounds, converted in someone's head.
+//   - An ad account runs out of balance and the owner finds out from sales.
+//   - Asking the agency a question means waiting days for a screenshot.
+//   - A budget changes and nobody can say who changed it.
+//   - No idea which product the ads actually sell.
+//
+// ── Objections (R13) ──────────────────────────────────────────────────
+//   "My agency already sends reports", "I'm not technical", "my agency will
+//   read it as distrust", "another subscription". Answers below.
+//
+// ── Claims, checked against docs/what-ships.md ────────────────────────
+//   - Balance reminders and edits copied into the Change Log are Meta only:
+//     keep "Meta" in those lines.
+//   - Sales by product needs Shopify.
+//   - The assistant and AI dashboards need a paid plan or the trial, and Free
+//     and Solo have one seat each: the objection and FAQ answers are written
+//     to stay true to both.
+
+const copy: Copy = {
+  crumbs: { home: "Home", section: "AdFunnl For", page: "Brand Owners" },
+  hero: {
+    badge: "AdFunnl For · Brand Owners",
+    heading: "Every platform says it sold. Your bank says less.",
+    body: "Meta, TikTok, Snapchat and Google each count their own revenue. AdFunnl puts their numbers next to what your store actually took in.",
+    cta: "Start free",
+  },
+  gap: {
+    title: "Revenue from ads",
+    period: "Last 30 days · demo data",
+    platformsSay: "What the ad platforms report",
+    storeTook: "What your store took in",
+    gapLabel: "Gap",
+  },
+  moments: {
+    heading: "Where does the money go after you top up?",
+    body: "You pay for the ads, and you're the last person to see clearly what they did.",
+    items: [
+      { when: "Same order, counted three times", body: "A customer saw your ad on Instagram, again on TikTok, then searched for you on Google. Each platform counts the sale as its own, and the totals add up to more than your store ever received." },
+      { when: "Dollars out, pounds in", body: "Your ads are billed in dollars and your store sells in pounds. Every ROAS you see is a conversion someone did in their head, at whatever rate they remembered." },
+      { when: "Sales went quiet on Thursday", body: "It takes a day to find out why: the ad account ran out of balance, and every ad stopped with it." },
+      { when: "Waiting on an answer", body: "You ask the agency how last week went. The answer arrives two days later, as a screenshot of one platform." },
+      { when: "The budget moved", body: "Spend jumped this week. Somebody raised a budget, and nobody can say who did it or when." },
+      { when: "Which product the ads sell", body: "The ads bring in orders, but you can't tell whether they sell the product you want to grow or the one that was selling anyway." },
+    ],
+  },
+  roas: {
+    heading: "Platform revenue, next to your store's",
+    body: "Blended ROAS adds up what every ad platform reports. Store ROAS divides what your store actually took in by what you spent on ads. AdFunnl shows the two side by side in one currency, so you can see the gap between them instead of guessing at it. Connect Shopify and it goes down to each product.",
+    blended: "Blended ROAS",
+    blendedSub: "What the ad platforms report",
+    store: "Store ROAS",
+    storeSub: "What your store took in",
+    productsTitle: "ROAS by product",
+    products: ["Linen shirt", "Leather tote", "Canvas sneakers"],
+  },
+  compare: {
+    heading: "The same jobs, done two ways",
+    body: "Every row is something you already do. The left column is how it goes today.",
+    cols: ["The job", "The usual way", "With AdFunnl"],
+    rows: [
+      { job: "Checking yesterday's results", old: "Open each platform, then the store, and convert in your head.", now: "One dashboard with every platform and your store, in your currency." },
+      { job: "Knowing whether the ads paid", old: "Trust the ROAS each platform reports about itself.", now: "Platform-reported and store revenue, side by side." },
+      { job: "Knowing what changed", old: "Ask the agency and wait.", now: "A Change Log of who changed what and when, made through AdFunnl or directly in Meta Ads Manager." },
+      { job: "Keeping the accounts funded", old: "Find out when sales stop.", now: "Every Meta ad account balance on one page, the ones at risk first, plus an email when one is at risk." },
+      { job: "Getting a question answered", old: "Message the agency and wait for a screenshot.", now: "Ask the assistant and see which data the answer used." },
+      { job: "Judging your agency", old: "Read the report they chose to send.", now: "Read the same live numbers they work from." },
+    ],
+  },
+  assistant: {
+    heading: "Ask it like you'd ask your media buyer",
+    body: "Type a question the way you'd send it on WhatsApp, such as how TikTok did this week against last week. The assistant answers from your connected data, in Arabic if your app is set to Arabic, and shows which numbers it used. It reads your brand's goal, the targets you set and its Change Log before it answers.",
+    label: "Assistant",
+    question: "How did TikTok do this week against last week?",
+    answer: [
+      "TikTok returned 3.40x this week, against 2.90x last week, on about the same spend.",
+      "Your target for this brand is 3.00x, so TikTok is above it this week.",
+      "The Change Log shows a TikTok budget was raised on Sunday.",
+    ],
+    dataUsed: "Data used",
+    sources: ["TikTok", "Brand notes", "Change Log"],
+  },
+  objections: {
+    heading: "What you'd say to talk yourself out of it",
+    items: [
+      { q: "My agency already sends me reports.", a: "And they choose what goes in them, at the end of the month. This is the same data from your own ad accounts, live, whenever you want to look." },
+      { q: "I'm not technical.", a: "You don't build anything. Connect your accounts, then ask the assistant to build the dashboard. It shows you its plan first and builds when you approve it." },
+      { q: "My agency will take it as distrust.", a: "It reads your accounts and changes nothing unless you ask it to. A question you answer yourself is one less message for them." },
+      { q: "Another subscription.", a: "The Free plan covers one brand and two ad platforms. Every paid plan starts with a free trial that has everything on." },
+    ],
+  },
+  flow: {
+    heading: "Your ads and your store, on one screen",
+    body: "Your ad platforms and your store stream in continuously. AdFunnl converts everything into one currency and keeps one dashboard current.",
+    outLabel: "You",
+    outSub: "any time you look",
+    alt: "Data flows from Meta, Google Ads, Shopify, TikTok, Snapchat and Bosta into AdFunnl, which converts it into one currency and keeps one live dashboard that the brand owner opens directly.",
+  },
+  faq: {
+    heading: "Questions Brand Owners ask",
+    items: [
+      { q: "Can my agency see the same dashboard?", a: "Yes. Send them a view-only live link, or invite them to your workspace on a plan with more than one seat." },
+      { q: "My ads are billed in dollars and my store sells in pounds. Which do I see?", a: "The currency you choose. Everything is converted at the current market rate, or you can set your own rate on a dashboard." },
+      { q: "Do I need Shopify?", a: "No. Ad platforms work on their own, and Shopify adds store revenue and sales by product. Salla and Zid are coming soon." },
+      { q: "Will the numbers match Ads Manager?", a: "Each platform's numbers come straight from it. The methodology page shows how every metric is calculated, and Data Logs show when each account last updated." },
+    ],
+  },
+  closing: {
+    heading: "Start with one brand",
+    body: "Connect your ad accounts and your store, and look at platform revenue next to your store's. If you run more than one brand, add the rest after.",
+    cta: "Start free",
+  },
+};
+---
+
+<Layout
+  schema={[faqPage(copy.faq.items)]}
+  title="For Brand Owners"
+  seoTitle="Ad reporting for Brand Owners · AdFunnl"
+  description="Every ad platform says it sold. AdFunnl puts Meta, TikTok, Snapchat and Google revenue next to your store's, in one currency, live."
+>
+  <BrandOwnersPage copy={copy} />
+</Layout>

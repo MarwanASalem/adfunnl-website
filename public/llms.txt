@@ -35,6 +35,7 @@ AdFunnl is a web app at https://app.adfunnl.com, operated by Funnl Suite LLC in 
 - [For Account Managers](https://www.adfunnl.com/for/account-managers): client reporting
 - [For Team Leads](https://www.adfunnl.com/for/team-leads): overseeing many accounts
 - [For Media Buyers](https://www.adfunnl.com/for/media-buyers): daily analysis and creative ranking
+- [For Brand Owners](https://www.adfunnl.com/for/brand-owners): platform-reported revenue next to store revenue, in one currency, for brands paying for their own ads
 - [About](https://www.adfunnl.com/about): who operates AdFunnl
 - [Security](https://www.adfunnl.com/security): how workspace data is protected
 - [Blog](https://www.adfunnl.com/blog): guides for media buyers and performance marketers

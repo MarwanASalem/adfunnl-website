@@ -1,7 +1,7 @@
 ---
 // The /meeting page (and /ar/meeting): where a lead who booked a call from
 // /start sees it, moves it or cancels it. They reach it from the link in their
-// WhatsApp or email message, /meeting?t=<token>; the token is the only key
+// WhatsApp message or calendar invite, /meeting?t=<token>; the token is the only key
 // (GET /api/v1/public/meetings/:token, POST .../reschedule and .../cancel).
 // Not in the menu, noindex, and bare like /start. The pages pass `untracked`
 // to Layout (no GTM, pixels or referrer), and the script moves the token from

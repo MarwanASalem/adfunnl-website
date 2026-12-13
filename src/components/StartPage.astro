@@ -469,6 +469,15 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
         res = await post({ ...details, ...booking });
         reply = await res.json().catch(() => ({}));
       }
+      // The per-IP cap on booking must not cost us the lead: send the details
+      // once more with no time (and no token), and the team messages them.
+      if (res.status === 429 && (slot || bookingToken)) {
+        bookingToken = null;
+        res = await post(details);
+        if (res.status !== 201) throw new Error("too_many");
+        pushLead();
+        return noCall();
+      }
       if (res.status === 429) throw new Error("too_many");
       if (res.status === 422) throw new Error("invalid");
 

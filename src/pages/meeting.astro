@@ -12,6 +12,8 @@ import type { Copy } from "../components/MeetingPage.astro";
 //
 // Rules for anyone editing this page:
 //   - Not in the menu, and noindex: it only works with a link's token.
+//   - `untracked`: the address carries the token, so no GTM, pixels or
+//     referrer on this page. Keep it that way.
 //   - Never show more than the API sends: no last names, no host details.
 //   - Hussein owns this copy. This is a first version for him to revise.
 
@@ -27,6 +29,7 @@ const copy: Copy = {
     cancel: "Cancel the call",
     cannotMove: "This call can't be moved any more. You can still cancel it.",
     moved: "Your call is moved. We've sent you the new invite.",
+    live: "Your call is happening now.",
   },
   reschedule: {
     heading: "Pick a new time",
@@ -60,9 +63,14 @@ const copy: Copy = {
   },
   bookAgain: "Book my setup call",
   failed: "Something went wrong. Please try again in a moment.",
+  loadFailed: {
+    heading: "We couldn't load your call",
+    body: "Check your connection and try again in a moment.",
+    retry: "Try again",
+  },
 };
 ---
 
-<Layout title="Your setup call" seoTitle="Your AdFunnl setup call" description="See, move or cancel your AdFunnl setup call." noindex bare>
+<Layout title="Your setup call" seoTitle="Your AdFunnl setup call" description="See, move or cancel your AdFunnl setup call." noindex bare untracked>
   <MeetingPage copy={copy} locale="en" />
 </Layout>

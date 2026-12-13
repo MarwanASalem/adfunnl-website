@@ -259,7 +259,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 </style>
 
 <script>
-  import { API_BASE, browserZone, createSlotPicker, fetchSlots, whenLabel, type Locale, type SlotPicker } from "../scripts/booking";
+  import { API_BASE, browserZone, createSlotPicker, fetchSlots, validSlots, whenLabel, type Locale, type SlotPicker } from "../scripts/booking";
 
   const form = document.getElementById("lead-form") as HTMLFormElement | null;
   const done = document.getElementById("lead-done");
@@ -390,10 +390,12 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   }
 
   if (form && step) {
-    fetchSlots().then((reply) => {
-      whatsapp = reply?.whatsapp ?? false;
-      showSlots(reply?.slots ?? []);
-    });
+    fetchSlots()
+      .then((reply) => {
+        whatsapp = reply?.whatsapp ?? false;
+        showSlots(reply?.slots ?? []);
+      })
+      .catch(() => showSlots([])); // never left on "loading"
   }
 
   function finish(heading: string, body: string) {
@@ -473,7 +475,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       if (res.status === 409 && reply?.error === "slot_taken") {
         pushLead(); // the lead is saved, only the time was taken
         bookingToken = typeof reply.booking_token === "string" ? reply.booking_token : null;
-        const slots: string[] = Array.isArray(reply.slots) ? reply.slots : [];
+        const slots = validSlots(reply.slots);
         if (!bookingToken || slots.length === 0) return noCall();
         showSlots(slots);
         if (errorBox) {

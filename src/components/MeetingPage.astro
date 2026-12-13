@@ -3,7 +3,10 @@
 // /start sees it, moves it or cancels it. They reach it from the link in their
 // WhatsApp or email message, /meeting?t=<token>; the token is the only key
 // (GET /api/v1/public/meetings/:token, POST .../reschedule and .../cancel).
-// Not in the menu, noindex, and bare like /start.
+// Not in the menu, noindex, and bare like /start. The pages pass `untracked`
+// to Layout (no GTM, pixels or referrer), and the script moves the token from
+// the address into this tab's sessionStorage straight away, so a reload or
+// the language switch still finds the call.
 
 export interface Copy {
   loading: string;
@@ -20,6 +23,8 @@ export interface Copy {
     /** Too close to the call, or moved too often: cancelling still works. */
     cannotMove: string;
     moved: string;
+    /** Between the start and the end of the call. */
+    live: string;
   };
   reschedule: {
     heading: string;
@@ -38,6 +43,8 @@ export interface Copy {
   /** The link back to /start, for a new call. */
   bookAgain: string;
   failed: string;
+  /** The call couldn't be loaded (rate limit, server error, no connection). */
+  loadFailed: { heading: string; body: string; retry: string };
 }
 
 interface Props {
@@ -103,6 +110,7 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
         <h1 data-message-heading class={heading}></h1>
         <p data-message-body class="mt-3 text-zinc-500"></p>
         <a data-book-again href={startHref} class={`${primary} mt-6 hidden`}>{copy.bookAgain}</a>
+        <button data-retry type="button" class={`${primary} mt-6 hidden`}>{copy.loadFailed.retry}</button>
       </div>
 
       <p data-error class="mt-4 hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
@@ -111,7 +119,7 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
 </section>
 
 <script>
-  import { API_BASE, browserZone, createSlotPicker, fetchSlots, whenLabel, zoneCity, type Locale, type SlotPicker } from "../scripts/booking";
+  import { API_BASE, browserZone, createSlotPicker, fetchSlots, validSlots, whenLabel, zoneCity, type Locale, type SlotPicker } from "../scripts/booking";
   import type { Copy } from "./MeetingPage.astro";
 
   type Meeting = {
@@ -127,7 +135,15 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
   if (root) {
     const copy: Copy = JSON.parse(root.dataset.copy ?? "{}");
     const locale: Locale = root.dataset.locale === "ar" ? "ar" : "en";
-    const token = new URLSearchParams(location.search).get("t")?.trim() ?? "";
+    // The token leaves the address at once; this tab keeps it for reloads.
+    const TOKEN_KEY = "adfunnl.meetingToken";
+    const fromUrl = new URLSearchParams(location.search).get("t")?.trim() ?? "";
+    let token = fromUrl;
+    try {
+      if (fromUrl) sessionStorage.setItem(TOKEN_KEY, fromUrl);
+      else token = sessionStorage.getItem(TOKEN_KEY) ?? "";
+    } catch { /* storage blocked: the token in memory still works for this load */ }
+    if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
     const base = `${API_BASE}/meetings/${encodeURIComponent(token)}`;
     const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
     const errorEl = $("[data-error]");
@@ -140,31 +156,42 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
       el.textContent = text;
       el.classList.remove("hidden");
     };
-    const message = (m: { heading: string; body: string }, bookAgain: boolean) => {
+    const message = (m: { heading: string; body: string }, bookAgain: boolean, retry = false) => {
       $("[data-message-heading]").textContent = m.heading;
       $("[data-message-body]").textContent = m.body;
       $("[data-book-again]").classList.toggle("hidden", !bookAgain);
+      $("[data-retry]").classList.toggle("hidden", !retry);
       show("message");
     };
+    $("[data-retry]").addEventListener("click", () => {
+      show("loading");
+      load();
+    });
 
     function render(m: Meeting, notice?: string) {
       if (m.status === "cancelled") return message(copy.cancelled, true);
-      if (m.status !== "booked" || new Date(m.starts_at).getTime() <= Date.now()) return message(copy.closed, true);
+      const now = Date.now();
+      const ends = Date.parse(m.ends_at);
+      const started = Date.parse(m.starts_at) <= now;
+      // Under way: until it ends, it shows as happening now, with the link.
+      if (m.status !== "booked" || (started && !(ends > now))) return message(copy.closed, true);
       const host = $("[data-host]");
-      host.textContent = m.host_first_name ? copy.booked.withHost.replace("{host}", m.host_first_name) : "";
+      const hostName = m.host_first_name ?? "";
+      host.textContent = hostName ? copy.booked.withHost.replace("{host}", () => hostName) : "";
       host.classList.toggle("hidden", !m.host_first_name);
       $("[data-when]").textContent = copy.booked.when.replace("{when}", whenLabel(m.starts_at, locale));
       $("[data-zone]").textContent = copy.booked.zone.replace("{zone}", zoneCity(browserZone()));
       const join = $<HTMLAnchorElement>("[data-join]");
       if (m.meet_url && /^https:\/\//.test(m.meet_url)) join.href = m.meet_url;
       join.classList.toggle("hidden", !(m.meet_url && /^https:\/\//.test(m.meet_url)));
-      $("[data-open-reschedule]").classList.toggle("hidden", !m.can_reschedule);
-      $("[data-cannot-move]").classList.toggle("hidden", m.can_reschedule);
+      $("[data-open-reschedule]").classList.toggle("hidden", started || !m.can_reschedule);
+      $("[data-cannot-move]").classList.toggle("hidden", started || m.can_reschedule);
       $("[data-cancel-confirm]").classList.add("hidden");
-      $("[data-open-cancel]").classList.remove("hidden");
+      $("[data-open-cancel]").classList.toggle("hidden", started);
       const noticeEl = $("[data-notice]");
-      noticeEl.textContent = notice ?? "";
-      noticeEl.classList.toggle("hidden", !notice);
+      const shown = started ? copy.booked.live : notice;
+      noticeEl.textContent = shown ?? "";
+      noticeEl.classList.toggle("hidden", !shown);
       show("booked");
     }
 
@@ -183,7 +210,7 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
         if (status !== 200) throw new Error("failed");
         render(reply as Meeting, notice);
       } catch {
-        message({ heading: copy.notFound.heading, body: copy.failed }, false);
+        message(copy.loadFailed, false, true);
       }
     }
 
@@ -212,7 +239,7 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
       $("[data-slots-empty]").classList.add("hidden");
       $("[data-slot-picker]").classList.add("hidden");
       submit.disabled = true;
-      const reply = await fetchSlots();
+      const reply = await fetchSlots().catch(() => null);
       showSlots(reply?.slots ?? []);
     });
     $("[data-reschedule-back]").addEventListener("click", () => load());
@@ -229,7 +256,7 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
         if (status === 200) return render(reply as Meeting, copy.booked.moved);
         if (status === 404) return message(copy.notFound, false);
         if (status === 409) {
-          showSlots(Array.isArray(reply.slots) ? reply.slots : []);
+          showSlots(validSlots(reply.slots));
           return showError(rescheduleError, copy.reschedule.taken);
         }
         if (status === 422 && reply.error === "reschedule_limit") return load(copy.reschedule.limit);

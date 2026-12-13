@@ -26,12 +26,17 @@ export async function fetchSlots(timeoutMs = 8000): Promise<SlotsReply | null> {
     if (!res.ok) return null;
     const body = await res.json();
     if (!Array.isArray(body?.slots)) return null;
-    return { slots: body.slots.filter((s: unknown) => typeof s === "string"), whatsapp: body.whatsapp === true };
+    return { slots: validSlots(body.slots), whatsapp: body.whatsapp === true };
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Only the entries that are times, whatever the reply held. */
+export function validSlots(list: unknown): string[] {
+  return Array.isArray(list) ? list.filter((s): s is string => typeof s === "string" && !Number.isNaN(Date.parse(s))) : [];
 }
 
 export function browserZone(): string {
@@ -76,7 +81,8 @@ export function whenLabel(iso: string, locale: Locale): string {
 //   [data-slot-days]   where the day chips go
 //   [data-slot-times]  where the time chips go
 //   [data-slot-zone]   "Times in {zone}", with {zone} filled in here
-// Chips are buttons with aria-pressed, so they work from the keyboard.
+// Chips are buttons with aria-pressed, so they work from the keyboard. Picking
+// one updates the chips in place, so focus stays on the chip just pressed.
 
 const CHIP =
   "rounded-xl border border-zinc-200 bg-white px-3 py-2 text-[14px] font-medium text-zinc-700 transition hover:border-brand-300 " +
@@ -110,37 +116,44 @@ export function createSlotPicker(root: HTMLElement, locale: Locale, onChange: (s
     return b;
   };
 
+  const press = (el: HTMLElement, value: string | null) =>
+    el.querySelectorAll<HTMLButtonElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === value)));
+
   function renderTimes() {
     timesEl.replaceChildren(
-      ...(day ? byDay.get(day) ?? [] : []).map((iso) =>
-        chip(timeLabel(new Date(iso), locale), iso === slot, () => {
+      ...(day ? byDay.get(day) ?? [] : []).map((iso) => {
+        const b = chip(timeLabel(new Date(iso), locale), iso === slot, () => {
           slot = iso;
-          renderTimes();
+          press(timesEl, slot);
           onChange(slot);
-        }),
-      ),
+        });
+        b.dataset.value = iso;
+        return b;
+      }),
     );
     timesEl.classList.toggle("hidden", !day);
   }
 
   function renderDays() {
     daysEl.replaceChildren(
-      ...[...byDay.keys()].map((key) =>
-        chip(dayLabel(new Date(byDay.get(key)![0]), locale), key === day, () => {
-          if (day !== key) {
-            day = key;
-            slot = null;
-            onChange(null);
-          }
-          renderDays();
+      ...[...byDay.keys()].map((key) => {
+        const b = chip(dayLabel(new Date(byDay.get(key)![0]), locale), key === day, () => {
+          if (day === key) return;
+          day = key;
+          slot = null;
+          press(daysEl, day);
           renderTimes();
-        }),
-      ),
+          onChange(null);
+        });
+        b.dataset.value = key;
+        return b;
+      }),
     );
   }
 
   return {
     setSlots(slots) {
+      slots = validSlots(slots);
       byDay = new Map();
       [...slots].sort().forEach((iso) => {
         const key = dayKey(new Date(iso));

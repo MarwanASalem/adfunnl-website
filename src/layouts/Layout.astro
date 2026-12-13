@@ -28,6 +28,10 @@ interface Props {
   /** Ads landing pages: the logo and nothing else, no menu, no footer links,
       so the only things to do are fill the form or leave. */
   bare?: boolean;
+  /** Pages whose address carries a secret (the /meeting link's token): no
+      Google Tag Manager, ad pixels, site events or first-visit tracking, and
+      no referrer sent onwards, so the address never reaches a third party. */
+  untracked?: boolean;
 }
 
 const {
@@ -41,6 +45,7 @@ const {
   ogType = "website",
   crumbTrail,
   bare = false,
+  untracked = false,
 } = Astro.props;
 
 const APP_URL = "https://app.adfunnl.com";
@@ -304,13 +309,14 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
   <head>
     <!-- Google Tag Manager. The container is shared with the app, so the
          site tags itself "web" before GTM loads. Events: src/scripts/analytics.ts -->
-    <script is:inline>window.dataLayer=window.dataLayer||[];window.dataLayer.push({site_section:'web'});</script>
-    <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    {!untracked && <script is:inline>window.dataLayer=window.dataLayer||[];window.dataLayer.push({site_section:'web'});</script>}
+    {!untracked && <script is:inline>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
     j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','GTM-WL3FT97F');</script>
+    })(window,document,'script','dataLayer','GTM-WL3FT97F');</script>}
     <!-- End Google Tag Manager -->
+    {untracked && <meta name="referrer" content="no-referrer" />}
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={pageDescription} />
@@ -344,13 +350,13 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
     <script type="application/ld+json" is:inline set:html={jsonLd} />
 
     <title>{fullTitle}</title>
-    <script>import "../scripts/analytics.ts";</script>
-    <script>import "../scripts/attribution.ts";</script>
+    {!untracked && <script>import "../scripts/analytics.ts";</script>}
+    {!untracked && <script>import "../scripts/attribution.ts";</script>}
   </head>
   <body class="bg-white text-zinc-900 antialiased font-sans">
     <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WL3FT97F"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    {!untracked && <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WL3FT97F"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>}
     <!-- End Google Tag Manager (noscript) -->
 
     {bare ? (

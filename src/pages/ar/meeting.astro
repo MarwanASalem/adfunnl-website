@@ -18,6 +18,7 @@ const copy: Copy = {
     cancel: "ألغِ المكالمة",
     cannotMove: "لم يعد ممكنًا تغيير موعد هذه المكالمة، لكن يمكنك إلغاؤها.",
     moved: "تم تغيير موعد مكالمتك، وأرسلنا لك الدعوة الجديدة.",
+    live: "مكالمتك جارية الآن.",
   },
   reschedule: {
     heading: "اختر موعدًا جديدًا",
@@ -51,9 +52,14 @@ const copy: Copy = {
   },
   bookAgain: "احجز مكالمة الإعداد",
   failed: "حدث خطأ. حاول مرة أخرى بعد قليل.",
+  loadFailed: {
+    heading: "تعذّر تحميل مكالمتك",
+    body: "تحقق من اتصالك وحاول مرة أخرى بعد قليل.",
+    retry: "حاول مرة أخرى",
+  },
 };
 ---
 
-<Layout title="مكالمة الإعداد" seoTitle="مكالمة الإعداد مع AdFunnl" description="اطّلع على مكالمة الإعداد مع AdFunnl أو غيّر موعدها أو ألغِها." locale="ar" noindex bare>
+<Layout title="مكالمة الإعداد" seoTitle="مكالمة الإعداد مع AdFunnl" description="اطّلع على مكالمة الإعداد مع AdFunnl أو غيّر موعدها أو ألغِها." locale="ar" noindex bare untracked>
   <MeetingPage copy={copy} locale="ar" />
 </Layout>

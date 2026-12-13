@@ -3,7 +3,8 @@ import Layout from "../../layouts/Layout.astro";
 import StartPage from "../../components/StartPage.astro";
 import type { Copy } from "../../components/StartPage.astro";
 
-// Arabic twin of src/pages/start.astro: same brief and rules.
+// Arabic twin of src/pages/start.astro: same brief and rules. The call
+// booking strings are a first version for Hussein to revise.
 
 const copy: Copy = {
   hero: {
@@ -30,7 +31,7 @@ const copy: Copy = {
   flowHeading: "راقب بياناتك وشاركها بنقرتين، ثم تصرّف عليها بالـ AI.",
   closing: {
     heading: "جهّز حسابك في مكالمة واحدة",
-    body: "اترك بياناتك وسيتواصل معك أحد أفراد فريقنا على واتساب لتحديد موعد. المكالمة مجانية.",
+    body: "اترك بياناتك واختر موعدًا، وسيجهّز معك أحد أفراد فريقنا AdFunnl خلال المكالمة. المكالمة مجانية.",
     button: "احجز مكالمة الإعداد",
   },
   form: {
@@ -48,7 +49,7 @@ const copy: Copy = {
     name: "الاسم الكامل",
     email: "البريد الإلكتروني",
     phone: "رقم الهاتف (واتساب)",
-    phoneHint: "سنراسلك على هذا الرقم لحجز المكالمة.",
+    phoneHint: "سنراسلك على هذا الرقم بخصوص المكالمة.",
     code: "الرمز",
     other: "أخرى (اكتب الرقم كاملًا)",
     website: "الموقع أو حساب إنستغرام",
@@ -60,9 +61,31 @@ const copy: Copy = {
     submit: "احجز مكالمة الإعداد",
     sending: "جارٍ الإرسال…",
   },
+  slot: {
+    heading: "اختر موعد مكالمتك (30 دقيقة)",
+    zone: "المواعيد بتوقيت {zone}",
+    loading: "جارٍ تحميل المواعيد…",
+    days: "اليوم",
+    times: "الوقت",
+    fallback: "سنراسلك على واتساب لنتفق على موعد.",
+    whatsapp: "سنؤكد الموعد على واتساب ونذكّرك قبل المكالمة.",
+    email: "سنرسل لك دعوة التقويم على بريدك الإلكتروني.",
+    pick: "اختر موعدًا لحجز مكالمتك.",
+    taken: "حجز أحدهم هذا الموعد للتو. اختر موعدًا آخر.",
+  },
   done: {
     heading: "شكرًا، وصلتنا بياناتك",
     body: "سيتواصل معك أحد أفراد فريقنا على واتساب لحجز مكالمة الإعداد.",
+  },
+  booked: {
+    heading: "تم حجز مكالمتك",
+    whatsapp: "{when}. ستجد الدعوة على واتساب وفي بريدك الإلكتروني.",
+    email: "{when}. ستجد الدعوة في بريدك الإلكتروني.",
+  },
+  alreadyBooked: {
+    heading: "لديك مكالمة محجوزة بالفعل",
+    whatsapp: "موعدها ورابط تغييره في رسائلك على واتساب وفي بريدك الإلكتروني.",
+    email: "موعدها ورابط تغييره في بريدك الإلكتروني.",
   },
   error: "حدث خطأ. راجع بياناتك وحاول مرة أخرى.",
   phoneInvalid: "لا يبدو هذا رقم جوال صحيحًا لرمز الدولة الذي اخترته.",

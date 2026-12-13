@@ -1,0 +1,68 @@
+---
+import Layout from "../layouts/Layout.astro";
+import MeetingPage from "../components/MeetingPage.astro";
+import type { Copy } from "../components/MeetingPage.astro";
+
+// ── The brief ─────────────────────────────────────────────────────────
+//   Who     Someone who booked a free setup call on /start, following the
+//           link in their WhatsApp or email message.
+//   Promise They can see when the call is and who takes it, join it, move
+//           it to another time or cancel it.
+//   Action  Join the call; otherwise Pick another time or Cancel the call.
+//
+// Rules for anyone editing this page:
+//   - Not in the menu, and noindex: it only works with a link's token.
+//   - Never show more than the API sends: no last names, no host details.
+//   - Hussein owns this copy. This is a first version for him to revise.
+
+const copy: Copy = {
+  loading: "Loading your call…",
+  booked: {
+    heading: "Your setup call",
+    withHost: "With {host} from the AdFunnl team",
+    when: "{when} · 30 minutes",
+    zone: "Times in {zone} time",
+    join: "Join with Google Meet",
+    reschedule: "Pick another time",
+    cancel: "Cancel the call",
+    cannotMove: "This call can't be moved any more. You can still cancel it.",
+    moved: "Your call is moved. We've sent you the new invite.",
+  },
+  reschedule: {
+    heading: "Pick a new time",
+    days: "Day",
+    times: "Time",
+    loading: "Loading times…",
+    submit: "Move my call",
+    sending: "Moving…",
+    back: "Keep my current time",
+    noSlots: "There are no other free times right now. Reply to our message and we'll find one with you.",
+    taken: "Someone just booked that time. Pick another one.",
+    limit: "This call can't be moved any more. You can still cancel it.",
+  },
+  cancel: {
+    confirm: "Cancel this call?",
+    yes: "Yes, cancel it",
+    no: "Keep it",
+    sending: "Cancelling…",
+  },
+  cancelled: {
+    heading: "This call is cancelled",
+    body: "If you'd still like a setup call, book a new time.",
+  },
+  closed: {
+    heading: "This call has already taken place",
+    body: "If you'd like another setup call, book a new time.",
+  },
+  notFound: {
+    heading: "We couldn't find this call",
+    body: "Check that you opened the full link from your WhatsApp or email message.",
+  },
+  bookAgain: "Book my setup call",
+  failed: "Something went wrong. Please try again in a moment.",
+};
+---
+
+<Layout title="Your setup call" seoTitle="Your AdFunnl setup call" description="See, move or cancel your AdFunnl setup call." noindex bare>
+  <MeetingPage copy={copy} locale="en" />
+</Layout>

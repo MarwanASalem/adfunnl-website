@@ -1,0 +1,280 @@
+---
+// The /meeting page (and /ar/meeting): where a lead who booked a call from
+// /start sees it, moves it or cancels it. They reach it from the link in their
+// WhatsApp or email message, /meeting?t=<token>; the token is the only key
+// (GET /api/v1/public/meetings/:token, POST .../reschedule and .../cancel).
+// Not in the menu, noindex, and bare like /start.
+
+export interface Copy {
+  loading: string;
+  /** Every string with {when} gets the call's day and time in their zone. */
+  booked: {
+    heading: string;
+    /** Has {host}, the first name of the person taking the call. */
+    withHost: string;
+    when: string;
+    zone: string;
+    join: string;
+    reschedule: string;
+    cancel: string;
+    /** Too close to the call, or moved too often: cancelling still works. */
+    cannotMove: string;
+    moved: string;
+  };
+  reschedule: {
+    heading: string;
+    days: string; times: string;
+    loading: string;
+    submit: string; sending: string;
+    back: string;
+    noSlots: string;
+    taken: string;
+    limit: string;
+  };
+  cancel: { confirm: string; yes: string; no: string; sending: string };
+  cancelled: { heading: string; body: string };
+  closed: { heading: string; body: string };
+  notFound: { heading: string; body: string };
+  /** The link back to /start, for a new call. */
+  bookAgain: string;
+  failed: string;
+}
+
+interface Props {
+  copy: Copy;
+  locale: "en" | "ar";
+}
+const { copy, locale } = Astro.props;
+const startHref = locale === "ar" ? "/ar/start" : "/start";
+const card = "rounded-[1.8rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-6 shadow-[0_30px_60px_-30px_rgba(43,29,97,.45)] ring-1 ring-[rgba(87,56,201,.08)] sm:p-8";
+const primary = "inline-flex w-full items-center justify-center rounded-xl bg-brand-600 px-6 py-3 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60";
+const secondary = "inline-flex w-full items-center justify-center rounded-xl border border-zinc-200 bg-white px-6 py-3 text-[15px] font-semibold text-zinc-700 transition hover:border-brand-300 disabled:opacity-60";
+const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
+---
+
+<section class="relative overflow-hidden bg-white px-6 pt-24 pb-20 sm:pt-28">
+  <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_75%_60%_at_50%_-10%,#e6e1fb,transparent)]"></div>
+  <div id="meeting" class="mx-auto max-w-md" data-locale={locale} data-copy={JSON.stringify(copy)}>
+    <div class={card}>
+      <!-- Loading -->
+      <p data-view="loading" class="py-8 text-center text-zinc-500" role="status">{copy.loading}</p>
+
+      <!-- The booked call -->
+      <div data-view="booked" class="hidden">
+        <h1 class={heading}>{copy.booked.heading}</h1>
+        <p data-host class="mt-1 text-zinc-500"></p>
+        <p data-when class="mt-4 text-lg font-semibold text-zinc-900"></p>
+        <p data-zone class="mt-1 text-xs text-zinc-400"></p>
+        <p data-notice class="mt-4 hidden rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800" role="status"></p>
+        <div class="mt-6 space-y-3">
+          <a data-join href="#" target="_blank" rel="noopener" class={`${primary} hidden`}>{copy.booked.join}</a>
+          <button data-open-reschedule type="button" class={`${secondary} hidden`}>{copy.booked.reschedule}</button>
+          <p data-cannot-move class="hidden text-sm text-zinc-500">{copy.booked.cannotMove}</p>
+          <button data-open-cancel type="button" class="w-full py-2 text-sm font-medium text-rose-600 hover:text-rose-700">{copy.booked.cancel}</button>
+          <div data-cancel-confirm class="hidden rounded-xl border border-rose-100 bg-rose-50 p-4">
+            <p class="text-sm font-medium text-rose-800">{copy.cancel.confirm}</p>
+            <div class="mt-3 flex gap-2">
+              <button data-cancel-yes type="button" class="flex-1 rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60">{copy.cancel.yes}</button>
+              <button data-cancel-no type="button" class="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold text-zinc-700">{copy.cancel.no}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Picking a new time -->
+      <div data-view="reschedule" class="hidden">
+        <h1 class={heading}>{copy.reschedule.heading}</h1>
+        <p data-slots-loading class="mt-3 text-sm text-zinc-400" role="status">{copy.reschedule.loading}</p>
+        <p data-slots-empty class="mt-3 hidden rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800">{copy.reschedule.noSlots}</p>
+        <div data-slot-picker class="hidden">
+          <p data-slot-zone data-template={copy.booked.zone} class="mt-2 text-xs text-zinc-400"></p>
+          <div data-slot-days role="group" aria-label={copy.reschedule.days} class="mt-3 flex flex-wrap gap-2"></div>
+          <div data-slot-times role="group" aria-label={copy.reschedule.times} class="mt-3 hidden grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
+        </div>
+        <p data-reschedule-error class="mt-4 hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
+        <div class="mt-6 space-y-3">
+          <button data-reschedule-submit type="button" disabled class={primary}>{copy.reschedule.submit}</button>
+          <button data-reschedule-back type="button" class={secondary}>{copy.reschedule.back}</button>
+        </div>
+      </div>
+
+      <!-- Cancelled, passed, unknown link, or no answer from the app -->
+      <div data-view="message" class="hidden py-4 text-center">
+        <h1 data-message-heading class={heading}></h1>
+        <p data-message-body class="mt-3 text-zinc-500"></p>
+        <a data-book-again href={startHref} class={`${primary} mt-6 hidden`}>{copy.bookAgain}</a>
+      </div>
+
+      <p data-error class="mt-4 hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { API_BASE, browserZone, createSlotPicker, fetchSlots, whenLabel, zoneCity, type Locale, type SlotPicker } from "../scripts/booking";
+  import type { Copy } from "./MeetingPage.astro";
+
+  type Meeting = {
+    starts_at: string;
+    ends_at: string;
+    status: string;
+    host_first_name: string | null;
+    meet_url: string | null;
+    can_reschedule: boolean;
+  };
+
+  const root = document.getElementById("meeting");
+  if (root) {
+    const copy: Copy = JSON.parse(root.dataset.copy ?? "{}");
+    const locale: Locale = root.dataset.locale === "ar" ? "ar" : "en";
+    const token = new URLSearchParams(location.search).get("t")?.trim() ?? "";
+    const base = `${API_BASE}/meetings/${encodeURIComponent(token)}`;
+    const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const errorEl = $("[data-error]");
+
+    const show = (view: string) => {
+      root.querySelectorAll<HTMLElement>("[data-view]").forEach((el) => el.classList.toggle("hidden", el.dataset.view !== view));
+      errorEl.classList.add("hidden");
+    };
+    const showError = (el: HTMLElement, text: string) => {
+      el.textContent = text;
+      el.classList.remove("hidden");
+    };
+    const message = (m: { heading: string; body: string }, bookAgain: boolean) => {
+      $("[data-message-heading]").textContent = m.heading;
+      $("[data-message-body]").textContent = m.body;
+      $("[data-book-again]").classList.toggle("hidden", !bookAgain);
+      show("message");
+    };
+
+    function render(m: Meeting, notice?: string) {
+      if (m.status === "cancelled") return message(copy.cancelled, true);
+      if (m.status !== "booked" || new Date(m.starts_at).getTime() <= Date.now()) return message(copy.closed, true);
+      const host = $("[data-host]");
+      host.textContent = m.host_first_name ? copy.booked.withHost.replace("{host}", m.host_first_name) : "";
+      host.classList.toggle("hidden", !m.host_first_name);
+      $("[data-when]").textContent = copy.booked.when.replace("{when}", whenLabel(m.starts_at, locale));
+      $("[data-zone]").textContent = copy.booked.zone.replace("{zone}", zoneCity(browserZone()));
+      const join = $<HTMLAnchorElement>("[data-join]");
+      if (m.meet_url && /^https:\/\//.test(m.meet_url)) join.href = m.meet_url;
+      join.classList.toggle("hidden", !(m.meet_url && /^https:\/\//.test(m.meet_url)));
+      $("[data-open-reschedule]").classList.toggle("hidden", !m.can_reschedule);
+      $("[data-cannot-move]").classList.toggle("hidden", m.can_reschedule);
+      $("[data-cancel-confirm]").classList.add("hidden");
+      $("[data-open-cancel]").classList.remove("hidden");
+      const noticeEl = $("[data-notice]");
+      noticeEl.textContent = notice ?? "";
+      noticeEl.classList.toggle("hidden", !notice);
+      show("booked");
+    }
+
+    async function call(path: string, body?: object): Promise<{ status: number; reply: any }> {
+      const res = await fetch(`${base}${path}`, body
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+        : {});
+      return { status: res.status, reply: await res.json().catch(() => ({})) };
+    }
+
+    async function load(notice?: string) {
+      if (!token) return message(copy.notFound, false);
+      try {
+        const { status, reply } = await call("");
+        if (status === 404) return message(copy.notFound, false);
+        if (status !== 200) throw new Error("failed");
+        render(reply as Meeting, notice);
+      } catch {
+        message({ heading: copy.notFound.heading, body: copy.failed }, false);
+      }
+    }
+
+    // ── Reschedule ──
+    let picker: SlotPicker | null = null;
+    const submit = $<HTMLButtonElement>("[data-reschedule-submit]");
+    const rescheduleError = $("[data-reschedule-error]");
+    const syncSubmit = () => { submit.disabled = !picker?.selected(); };
+
+    function showSlots(slots: string[]) {
+      $("[data-slots-loading]").classList.add("hidden");
+      $("[data-slots-empty]").classList.toggle("hidden", slots.length > 0);
+      $("[data-slot-picker]").classList.toggle("hidden", slots.length === 0);
+      submit.classList.toggle("hidden", slots.length === 0);
+      if (slots.length) {
+        picker ??= createSlotPicker($("[data-view=reschedule]"), locale, syncSubmit);
+        picker.setSlots(slots);
+      }
+      syncSubmit();
+    }
+
+    $("[data-open-reschedule]").addEventListener("click", async () => {
+      show("reschedule");
+      rescheduleError.classList.add("hidden");
+      $("[data-slots-loading]").classList.remove("hidden");
+      $("[data-slots-empty]").classList.add("hidden");
+      $("[data-slot-picker]").classList.add("hidden");
+      submit.disabled = true;
+      const reply = await fetchSlots();
+      showSlots(reply?.slots ?? []);
+    });
+    $("[data-reschedule-back]").addEventListener("click", () => load());
+
+    submit.addEventListener("click", async () => {
+      const slot = picker?.selected();
+      if (!slot) return;
+      const label = submit.textContent;
+      submit.disabled = true;
+      submit.textContent = copy.reschedule.sending;
+      rescheduleError.classList.add("hidden");
+      try {
+        const { status, reply } = await call("/reschedule", { slot_starts_at: slot });
+        if (status === 200) return render(reply as Meeting, copy.booked.moved);
+        if (status === 404) return message(copy.notFound, false);
+        if (status === 409) {
+          showSlots(Array.isArray(reply.slots) ? reply.slots : []);
+          return showError(rescheduleError, copy.reschedule.taken);
+        }
+        if (status === 422 && reply.error === "reschedule_limit") return load(copy.reschedule.limit);
+        if (status === 422 && reply.error === "meeting_closed") return load();
+        throw new Error("failed");
+      } catch {
+        showError(rescheduleError, copy.failed);
+      } finally {
+        submit.textContent = label;
+        syncSubmit();
+      }
+    });
+
+    // ── Cancel, after a confirm ──
+    const confirmBox = $("[data-cancel-confirm]");
+    const openCancel = $("[data-open-cancel]");
+    const yes = $<HTMLButtonElement>("[data-cancel-yes]");
+    openCancel.addEventListener("click", () => {
+      confirmBox.classList.remove("hidden");
+      openCancel.classList.add("hidden");
+      $<HTMLButtonElement>("[data-cancel-no]").focus();
+    });
+    $("[data-cancel-no]").addEventListener("click", () => {
+      confirmBox.classList.add("hidden");
+      openCancel.classList.remove("hidden");
+      openCancel.focus();
+    });
+    yes.addEventListener("click", async () => {
+      const label = yes.textContent;
+      yes.disabled = true;
+      yes.textContent = copy.cancel.sending;
+      try {
+        const { status, reply } = await call("/cancel", {});
+        if (status === 200) return render(reply as Meeting);
+        if (status === 404) return message(copy.notFound, false);
+        if (status === 422) return load();
+        throw new Error("failed");
+      } catch {
+        showError(errorEl, copy.failed);
+      } finally {
+        yes.disabled = false;
+        yes.textContent = label;
+      }
+    });
+
+    load();
+  }
+</script>

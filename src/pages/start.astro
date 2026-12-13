@@ -6,8 +6,10 @@ import type { Copy } from "../components/StartPage.astro";
 // ── The brief ─────────────────────────────────────────────────────────
 //   Who     People who clicked an AdFunnl ad: media buyers, their team
 //           leads, agency owners and brand owners.
-//   Promise A free setup call with the team: someone messages them on
-//           WhatsApp to book it, then sets AdFunnl up with them on the call.
+//   Promise A free setup call with the team: they pick a 30-minute slot on
+//           the form, and someone sets AdFunnl up with them on the call.
+//           If no times can be offered, someone messages them on WhatsApp
+//           to find one.
 //   Action  The form (the second page whose button is not Start free, see
 //           CLAUDE.md rule 4). The page has no menu or footer links.
 //
@@ -16,7 +18,11 @@ import type { Copy } from "../components/StartPage.astro";
 //   - No reply-time promise. Nothing measures how fast we answer.
 //   - The role and platform answers decide who gets a call: keep the values
 //     in step with Lead::ROLES and Lead::PLATFORM_COUNTS in the app.
-//   - Hussein owns this copy.
+//   - The call time step promises a WhatsApp confirmation only when the app
+//     says it sends one (the slots reply's `whatsapp`); otherwise email.
+//   - Hussein owns this copy. The call booking strings (slot, booked,
+//     alreadyBooked, and the /meeting page) are a first version for him to
+//     revise.
 
 const copy: Copy = {
   hero: {
@@ -43,7 +49,7 @@ const copy: Copy = {
   flowHeading: "Observe and share data in a couple of clicks, then act on it with AI.",
   closing: {
     heading: "Get set up in one call",
-    body: "Leave your details and a person from our team will message you on WhatsApp to pick a time. The call is free.",
+    body: "Leave your details, pick a time, and a person from our team sets AdFunnl up with you on the call. The call is free.",
     button: "Book my setup call",
   },
   form: {
@@ -61,7 +67,7 @@ const copy: Copy = {
     name: "Full name",
     email: "Email",
     phone: "Phone (WhatsApp)",
-    phoneHint: "We'll message you on this number to book the call.",
+    phoneHint: "We'll message you on this number about the call.",
     code: "Code",
     other: "Other (type the full number)",
     website: "Website or Instagram",
@@ -73,9 +79,31 @@ const copy: Copy = {
     submit: "Book my setup call",
     sending: "Sending…",
   },
+  slot: {
+    heading: "Pick a time for your 30-minute call",
+    zone: "Times in {zone} time",
+    loading: "Loading times…",
+    days: "Day",
+    times: "Time",
+    fallback: "We'll message you on WhatsApp to find a time.",
+    whatsapp: "We'll confirm on WhatsApp and send a reminder before the call.",
+    email: "We'll email you the calendar invite.",
+    pick: "Pick a time to book your call.",
+    taken: "Someone just booked that time. Pick another one.",
+  },
   done: {
     heading: "Thanks, we have your details",
     body: "A person from our team will message you on WhatsApp to book your setup call.",
+  },
+  booked: {
+    heading: "Your call is booked",
+    whatsapp: "{when}. Check WhatsApp and your email for the invite.",
+    email: "{when}. Check your email for the invite.",
+  },
+  alreadyBooked: {
+    heading: "You already have a call booked",
+    whatsapp: "Its time and the link to change it are in your WhatsApp and email.",
+    email: "Its time and the link to change it are in your email.",
   },
   error: "Something went wrong. Check your details and try again.",
   phoneInvalid: "This doesn't look like a mobile number for the country code you picked.",

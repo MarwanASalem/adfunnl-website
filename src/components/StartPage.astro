@@ -13,7 +13,7 @@ import DataFlow from "./DataFlow.astro";
 import UseCases from "./UseCases.astro";
 
 export interface Copy {
-  hero: { pill: string; heading: string; accent: string; body: string; points: string[]; works: string };
+  hero: { pill: string; heading: string; accent: string; points: string[]; works: string; alsoConnects: string; andMore: string };
   film: { heading: string; body: string; src: string; poster: string; label: string; soundOn: string; soundOff: string };
   flowHeading: string;
   closing: { heading: string; body: string; button: string };
@@ -27,7 +27,7 @@ export interface Copy {
     /** Country names for the code picker, keyed by dialling code. */
     countries: Record<string, string>;
     website: string; websiteHint: string;
-    submit: string; sending: string; privacy: string; privacyLink: string;
+    submit: string; sending: string;
   };
   done: { heading: string; body: string };
   error: string;
@@ -46,7 +46,9 @@ const PLATFORM_COUNTS = ["1", "2", "3", "4+"];
 const API = "https://api.adfunnl.com/api/v1/public/leads";
 const CODES = ["+971", "+966", "+20", "+965", "+974", "+973", "+968", "+962"];
 const PLATFORMS = ["meta", "tiktok", "snapchat", "google_ads"] as const;
-const privacyHref = locale === "ar" ? "/ar/privacy" : "/privacy";
+// The other sources, small and overlapping, so the four ad platforms do not
+// read as the whole list (the same row as the app's sign-up screen).
+const MORE_SOURCES = ["shopify", "salla", "zid", "google_analytics", "google_sheets"] as const;
 const input = "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
 const label = "block text-sm font-medium text-zinc-700";
 const choice = "relative flex cursor-pointer items-center rounded-xl border border-zinc-200 bg-white text-[14px] font-medium text-zinc-700 transition hover:border-brand-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800 has-[:checked]:ring-2 has-[:checked]:ring-brand-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-300";
@@ -66,8 +68,6 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       <h1 class="mt-5 font-display text-[2.5rem] font-bold leading-[1.05] tracking-tight text-zinc-950 sm:text-[3.4rem]">
         {copy.hero.heading} <em class="text-brand-600">{copy.hero.accent}</em>
       </h1>
-      <p class="mt-6 max-w-xl text-lg leading-relaxed text-zinc-500">{copy.hero.body}</p>
-
       <ul class="mt-8 space-y-3">
         {copy.hero.points.map((p) => (
           <li class="flex items-start gap-3 text-[15px] text-zinc-700">
@@ -79,13 +79,24 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
         ))}
       </ul>
 
-      <div class="mt-9 flex items-center gap-3 text-sm text-zinc-400">
-        <span>{copy.hero.works}</span>
-        <span class="flex items-center gap-2">
-          {PLATFORMS.map((k) => (
-            <span class="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-100 bg-white shadow-sm"><PlatformIcon platform={k} class="h-4 w-4" /></span>
-          ))}
-        </span>
+      <div class="mt-8 space-y-3">
+        <div class="flex flex-wrap items-center gap-2.5 text-sm font-medium text-zinc-600">
+          <span>{copy.hero.works}</span>
+          <span class="flex items-center gap-2">
+            {PLATFORMS.map((k) => (
+              <span class="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-zinc-200"><PlatformIcon platform={k} class="h-[18px] w-[18px]" /></span>
+            ))}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 text-xs font-medium text-zinc-500">
+          <span>{copy.hero.alsoConnects}</span>
+          <span class="flex shrink-0 -space-x-1.5 rtl:space-x-reverse">
+            {MORE_SOURCES.map((k) => (
+              <span class="flex h-6 w-6 items-center justify-center rounded-full bg-white ring-1 ring-zinc-200"><PlatformIcon platform={k} class="h-3.5 w-3.5" /></span>
+            ))}
+          </span>
+          <span>{copy.hero.andMore}</span>
+        </div>
       </div>
     </div>
 
@@ -150,7 +161,6 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           <input name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" />
           <p id="lead-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
           <button type="submit" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:opacity-60">{copy.form.submit}</button>
-          <p class="text-center text-xs text-zinc-400">{copy.form.privacy} <a href={privacyHref} target="_blank" rel="noopener" class="underline decoration-zinc-300 underline-offset-2 hover:text-zinc-600">{copy.form.privacyLink}</a></p>
         </form>
 
         <div id="lead-done" class="hidden py-10 text-center" role="status">
@@ -184,9 +194,10 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   </div>
 </section>
 
-<Ribbons locale={locale} />
-
 <UseCases locale={locale} sectionId="use-cases" />
+
+<!-- The ribbons are the seam into the dark section, as on the homepage -->
+<Ribbons locale={locale} />
 
 <DataFlow locale={locale} dark sectionClass="sf relative overflow-hidden bg-ink px-6 pt-28 pb-16 sm:pt-36 sm:pb-16" sectionId="integrations" heading={copy.flowHeading} />
 
@@ -199,6 +210,12 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
     <a href="#form" class="mt-8 inline-block rounded-xl bg-brand-600 px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700">{copy.closing.button}</a>
   </div>
 </section>
+
+<style is:global>
+  /* The ribbons' top layer is white, so the section above them is white too
+     here (it is grey on the homepage, where something else sits above). */
+  #use-cases { background: #fff; border-bottom-width: 0; }
+</style>
 
 <script>
   const form = document.getElementById("lead-form") as HTMLFormElement | null;

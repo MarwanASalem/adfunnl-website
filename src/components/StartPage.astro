@@ -1,17 +1,32 @@
 ---
-// The ads landing page form (/start and /ar/start). Not in the menu: ads link
-// here. It posts the details to the app (POST /api/v1/public/leads), where the
-// team sees them in /admin → Leads, together with where the visitor came from
-// (the first-visit source src/scripts/attribution.ts keeps). Its button is the
-// second exception to the Start free rule (CLAUDE.md rule 4).
+// The ads landing page (/start and /ar/start). Not in the menu: ads link
+// here, and the page has no menu or footer links of its own (Layout `bare`),
+// so the visitor can fill the form or leave. It posts the details to the app
+// (POST /api/v1/public/leads), where the team sees them in /admin → Leads,
+// together with where the visitor came from (the first-visit source
+// src/scripts/attribution.ts keeps). Its button is the second exception to the
+// Start free rule (CLAUDE.md rule 4). The sections under the form reuse the
+// homepage's, to show what else the app does.
+import PlatformIcon from "./PlatformIcon.astro";
+import Ribbons from "./Ribbons.astro";
+import DataFlow from "./DataFlow.astro";
+import UseCases from "./UseCases.astro";
+
 export interface Copy {
-  hero: { heading: string; body: string };
+  hero: { pill: string; heading: string; accent: string; body: string; points: string[]; works: string };
+  film: { heading: string; body: string; src: string; poster: string; label: string; soundOn: string; soundOff: string };
+  flowHeading: string;
+  closing: { heading: string; body: string; button: string };
   form: {
+    heading: string;
+    role: string;
+    /** Keyed by the value the app stores (Lead::ROLES). */
+    roles: Record<"team_lead" | "agency_owner" | "brand_owner" | "media_buyer", string>;
+    platforms: string;
     name: string; email: string; phone: string; phoneHint: string; code: string; other: string;
     /** Country names for the code picker, keyed by dialling code. */
     countries: Record<string, string>;
-    type: string; brand: string; brandDesc: string; agency: string; agencyDesc: string;
-    website: string; websiteHint: string; submit: string; sending: string;
+    submit: string; sending: string; privacy: string; privacyLink: string;
   };
   done: { heading: string; body: string };
   error: string;
@@ -25,97 +40,159 @@ interface Props {
   locale: "en" | "ar";
 }
 const { copy, locale } = Astro.props;
-// Agencies first: most of the people the ads reach run ads for clients.
-const types = [
-  { value: "agency", title: copy.form.agency, desc: copy.form.agencyDesc },
-  { value: "brand", title: copy.form.brand, desc: copy.form.brandDesc },
-];
+const ROLE_ORDER = ["team_lead", "agency_owner", "brand_owner", "media_buyer"] as const;
+const PLATFORM_COUNTS = ["1", "2", "3", "4+"];
 const API = "https://api.adfunnl.com/api/v1/public/leads";
 const CODES = ["+971", "+966", "+20", "+965", "+974", "+973", "+968", "+962"];
-const card = "rounded-[1.6rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-7 shadow-[0_18px_34px_-20px_rgba(43,29,97,.28)] ring-1 ring-[rgba(87,56,201,.06)]";
-const input = "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100";
+const PLATFORMS = ["meta", "tiktok", "snapchat", "google_ads"] as const;
+const privacyHref = locale === "ar" ? "/ar/privacy" : "/privacy";
+const input = "mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
 const label = "block text-sm font-medium text-zinc-700";
+const choice = "relative flex cursor-pointer items-center rounded-xl border border-zinc-200 bg-white text-[14px] font-medium text-zinc-700 transition hover:border-brand-300 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-800 has-[:checked]:ring-2 has-[:checked]:ring-brand-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-300";
 ---
 
-<section class="relative overflow-hidden bg-white px-6 pt-16 pb-20 sm:pt-20">
-  <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_55%_at_50%_-15%,#e6e1fb,transparent)]"></div>
-  <div class="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-start">
-    <div>
-      <h1 class="font-display text-4xl font-bold tracking-tight text-zinc-950 sm:text-5xl">{copy.hero.heading}</h1>
-      <p class="mt-5 text-lg leading-relaxed text-zinc-500">{copy.hero.body}</p>
-    </div>
+<!-- ============================ HERO + FORM ============================ -->
+<section class="relative overflow-hidden bg-white px-6 pt-24 pb-16 sm:pt-28 sm:pb-24">
+  <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_75%_60%_at_50%_-10%,#e6e1fb,transparent)]"></div>
+  <div class="pointer-events-none absolute -end-40 top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(circle,rgba(101,73,221,.16),transparent_65%)] blur-2xl"></div>
 
-    <div class={card}>
-      <form id="lead-form" class="space-y-4" novalidate data-api={API} data-locale={locale} data-error={copy.error} data-phone-invalid={copy.phoneInvalid} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
-        <label class={label}>{copy.form.name}
-          <input name="full_name" required autocomplete="name" maxlength="120" class={input} />
-        </label>
-        <label class={label}>{copy.form.email}
-          <input name="email" type="email" required autocomplete="email" dir="ltr" maxlength="200" class={input} />
-        </label>
-        <div>
-          <span class={label}>{copy.form.phone}</span>
-          <div class="mt-1.5 flex gap-2" dir="ltr">
-            <select name="code" required aria-label={copy.form.code} class="rounded-xl border border-zinc-200 bg-white px-2 py-2.5 text-[15px] text-zinc-900">
-              <option value="" disabled selected>{copy.form.code}</option>
-              {CODES.map((code) => <option value={code}>{copy.form.countries[code] ?? code} {code}</option>)}
-              <option value="+">{copy.form.other}</option>
-            </select>
-            <input name="phone" type="tel" required autocomplete="tel-national" inputmode="tel" maxlength="20"
-              class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100" />
-          </div>
-          <p class="mt-1 text-xs text-zinc-400">{copy.form.phoneHint}</p>
-        </div>
-        <fieldset>
-          <legend class={label}>{copy.form.type}</legend>
-          <div class="mt-2 grid gap-3 sm:grid-cols-2">
-            {types.map((o) => (
-              <label class="group relative flex cursor-pointer flex-col gap-2 rounded-2xl border border-zinc-200 bg-white p-4 transition hover:border-violet-300 hover:shadow-[0_12px_24px_-18px_rgba(43,29,97,.4)] has-[:checked]:border-violet-500 has-[:checked]:bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] has-[:checked]:ring-2 has-[:checked]:ring-violet-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-violet-300">
-                <input type="radio" name="client_type" value={o.value} required class="peer sr-only" />
-                <span class="absolute end-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border border-zinc-300 bg-white peer-checked:border-violet-600 peer-checked:bg-violet-600">
-                  <svg viewBox="0 0 12 12" class="h-3 w-3 text-white" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </span>
-                <svg viewBox="0 0 48 48" class="h-11 w-11" aria-hidden="true">
-                  <defs>
-                    <linearGradient id={`g-${o.value}`} x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stop-color="#ffffff" /><stop offset=".55" stop-color="#ece7fd" /><stop offset="1" stop-color="#a796ef" />
-                    </linearGradient>
-                  </defs>
-                  {o.value === "agency" ? (
-                    <>
-                      <rect x="16" y="7" width="22" height="16" rx="4" fill={`url(#g-${o.value})`} stroke="#fff" opacity=".7" />
-                      <rect x="12" y="15" width="22" height="16" rx="4" fill={`url(#g-${o.value})`} stroke="#fff" opacity=".85" />
-                      <rect x="8" y="23" width="22" height="16" rx="4" fill={`url(#g-${o.value})`} stroke="#fff" />
-                      <rect x="12" y="29" width="10" height="2.5" rx="1.25" fill="#5738c9" opacity=".45" />
-                    </>
-                  ) : (
-                    <>
-                      <path d="M16 17a8 8 0 0 1 16 0" fill="none" stroke="#a796ef" stroke-width="2.5" stroke-linecap="round" />
-                      <rect x="10" y="17" width="28" height="22" rx="5" fill={`url(#g-${o.value})`} stroke="#fff" />
-                      <circle cx="24" cy="27" r="3" fill="#5738c9" opacity=".45" />
-                    </>
-                  )}
-                </svg>
-                <span class="pe-6 text-[15px] font-semibold text-[#1e1b4b]">{o.title}</span>
-                <span class="text-[13px] leading-snug text-zinc-500">{o.desc}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label class={label}>{copy.form.website} <span class="font-normal text-zinc-400">{copy.form.websiteHint}</span>
-          <input name="website" autocomplete="url" dir="ltr" maxlength="300" class={input} />
-        </label>
-        <!-- Left empty by people; bots fill it in, and the app drops those. -->
-        <input name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" />
-        <p id="lead-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
-        <button type="submit" class="w-full rounded-full bg-violet-600 px-6 py-3 text-[15px] font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60">{copy.form.submit}</button>
-      </form>
+  <div class="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1.05fr_1fr] lg:items-start">
+    <div class="lg:pt-6">
+      <span class="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-3.5 py-1.5 text-[13px] font-semibold text-brand-700 shadow-sm backdrop-blur">
+        <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-brand-500"></span></span>
+        {copy.hero.pill}
+      </span>
+      <h1 class="mt-5 font-display text-[2.5rem] font-bold leading-[1.05] tracking-tight text-zinc-950 sm:text-[3.4rem]">
+        {copy.hero.heading} <em class="text-brand-600">{copy.hero.accent}</em>
+      </h1>
+      <p class="mt-6 max-w-xl text-lg leading-relaxed text-zinc-500">{copy.hero.body}</p>
 
-      <div id="lead-done" class="hidden text-center" role="status">
-        <h2 class="font-display text-2xl font-bold text-zinc-950">{copy.done.heading}</h2>
-        <p class="mt-3 text-zinc-500">{copy.done.body}</p>
+      <ul class="mt-8 space-y-3">
+        {copy.hero.points.map((p) => (
+          <li class="flex items-start gap-3 text-[15px] text-zinc-700">
+            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(160deg,#ffffff,#ece7fd_55%,#a796ef)] shadow-[0_6px_14px_-8px_rgba(43,29,97,.5)] ring-1 ring-white">
+              <svg viewBox="0 0 12 12" class="h-3 w-3 text-brand-700" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
+            {p}
+          </li>
+        ))}
+      </ul>
+
+      <div class="mt-9 flex items-center gap-3 text-sm text-zinc-400">
+        <span>{copy.hero.works}</span>
+        <span class="flex items-center gap-2">
+          {PLATFORMS.map((k) => (
+            <span class="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-100 bg-white shadow-sm"><PlatformIcon platform={k} class="h-4 w-4" /></span>
+          ))}
+        </span>
       </div>
     </div>
+
+    <!-- The form -->
+    <div id="form" class="relative scroll-mt-8">
+      <div class="pointer-events-none absolute -inset-4 -z-10 rounded-[2.4rem] bg-[radial-gradient(ellipse_at_center,rgba(101,73,221,.22),transparent_70%)] blur-2xl" aria-hidden="true"></div>
+      <div class="rounded-[1.8rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-6 shadow-[0_30px_60px_-30px_rgba(43,29,97,.45)] ring-1 ring-[rgba(87,56,201,.08)] sm:p-8">
+        <form id="lead-form" class="space-y-5" novalidate data-api={API} data-locale={locale} data-error={copy.error} data-phone-invalid={copy.phoneInvalid} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
+          <h2 class="font-display text-xl font-bold tracking-tight text-[#1e1b4b]">{copy.form.heading}</h2>
+
+          <fieldset>
+            <legend class={label}>{copy.form.role}</legend>
+            <div class="mt-2 grid grid-cols-2 gap-2.5">
+              {ROLE_ORDER.map((r) => (
+                <label class={`${choice} min-h-[3.25rem] px-3.5 py-2.5 pe-8 leading-snug`}>
+                  <input type="radio" name="role" value={r} required class="peer sr-only" />
+                  <span class="absolute end-2.5 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white peer-checked:border-brand-600 peer-checked:bg-brand-600">
+                    <svg viewBox="0 0 12 12" class="h-2.5 w-2.5 text-white" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </span>
+                  {copy.form.roles[r]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend class={label}>{copy.form.platforms}</legend>
+            <div class="mt-2 grid grid-cols-4 gap-2.5" dir="ltr">
+              {PLATFORM_COUNTS.map((n) => (
+                <label class={`${choice} justify-center py-2.5 text-[15px] font-semibold`}>
+                  <input type="radio" name="platforms_count" value={n} required class="sr-only" />
+                  <bdi dir="ltr">{n}</bdi>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <label class={label}>{copy.form.name}
+            <input name="full_name" required autocomplete="name" maxlength="120" class={input} />
+          </label>
+          <label class={label}>{copy.form.email}
+            <input name="email" type="email" required autocomplete="email" dir="ltr" maxlength="200" class={input} />
+          </label>
+          <div>
+            <span class={label}>{copy.form.phone}</span>
+            <div class="mt-1.5 flex gap-2" dir="ltr">
+              <select name="code" required aria-label={copy.form.code} class="max-w-[9.5rem] rounded-xl border border-zinc-200 bg-white px-2 py-2.5 text-[15px] text-zinc-900">
+                <option value="" disabled selected>{copy.form.code}</option>
+                {CODES.map((code) => <option value={code}>{copy.form.countries[code] ?? code} {code}</option>)}
+                <option value="+">{copy.form.other}</option>
+              </select>
+              <input name="phone" type="tel" required autocomplete="tel-national" inputmode="tel" maxlength="20"
+                class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] text-zinc-900 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
+            </div>
+            <p class="mt-1 text-xs text-zinc-400">{copy.form.phoneHint}</p>
+          </div>
+
+          <!-- Left empty by people; bots fill it in, and the app drops those. -->
+          <input name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" />
+          <p id="lead-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
+          <button type="submit" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:opacity-60">{copy.form.submit}</button>
+          <p class="text-center text-xs text-zinc-400">{copy.form.privacy} <a href={privacyHref} target="_blank" rel="noopener" class="underline decoration-zinc-300 underline-offset-2 hover:text-zinc-600">{copy.form.privacyLink}</a></p>
+        </form>
+
+        <div id="lead-done" class="hidden py-10 text-center" role="status">
+          <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[linear-gradient(160deg,#ffffff,#ece7fd_55%,#a796ef)] shadow-[0_12px_24px_-12px_rgba(43,29,97,.55)] ring-1 ring-white">
+            <svg viewBox="0 0 12 12" class="h-6 w-6 text-brand-700" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
+          <h2 class="mt-5 font-display text-2xl font-bold text-zinc-950">{copy.done.heading}</h2>
+          <p class="mt-3 text-zinc-500">{copy.done.body}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ THE FILM ============================ -->
+<section class="overflow-hidden bg-ink px-6 py-16 sm:py-24">
+  <div class="mx-auto max-w-5xl text-center">
+    <h2 class="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">{copy.film.heading}</h2>
+    <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-zinc-400">{copy.film.body}</p>
+    <div class="relative mt-10">
+      <div class="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-0 rounded-[3rem] bg-[radial-gradient(ellipse_at_center,rgba(101,73,221,0.35),transparent_70%)] blur-2xl" aria-hidden="true"></div>
+      <div class="relative overflow-hidden rounded-2xl bg-ink shadow-[0_30px_70px_-28px_rgba(101,73,221,0.6)] ring-1 ring-brand-500/30">
+        <video id="start-film" src={copy.film.src} poster={copy.film.poster} autoplay muted loop playsinline preload="metadata" aria-label={copy.film.label} class="block aspect-video h-auto w-full bg-ink"></video>
+        <button id="start-film-sound" type="button" aria-pressed="false" aria-label={copy.film.soundOn} title={copy.film.soundOn} data-on={copy.film.soundOn} data-off={copy.film.soundOff}
+          class="absolute bottom-3 end-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-brand-600 shadow-lg transition hover:bg-white">
+          <svg data-icon="muted" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+          <svg data-icon="sound" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<Ribbons locale={locale} />
+
+<UseCases locale={locale} sectionId="use-cases" />
+
+<DataFlow locale={locale} dark sectionClass="sf relative overflow-hidden bg-ink px-6 pt-28 pb-16 sm:pt-36 sm:pb-16" sectionId="integrations" heading={copy.flowHeading} />
+
+<!-- ============================ CLOSING ============================ -->
+<section class="relative overflow-hidden bg-white px-6 py-20 sm:py-28">
+  <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_70%_at_50%_110%,#e6e1fb,transparent)]"></div>
+  <div class="mx-auto max-w-2xl text-center">
+    <h2 class="font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-[2.6rem] sm:leading-tight">{copy.closing.heading}</h2>
+    <p class="mt-4 text-lg leading-relaxed text-zinc-500">{copy.closing.body}</p>
+    <a href="#form" class="mt-8 inline-block rounded-xl bg-brand-600 px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700">{copy.closing.button}</a>
   </div>
 </section>
 
@@ -123,6 +200,26 @@ const label = "block text-sm font-medium text-zinc-700";
   const form = document.getElementById("lead-form") as HTMLFormElement | null;
   const done = document.getElementById("lead-done");
   const errorBox = document.getElementById("lead-error");
+
+  // ── The film: muted on a loop, the button restarts it with sound ──
+  const film = document.getElementById("start-film") as HTMLVideoElement | null;
+  const filmBtn = document.getElementById("start-film-sound");
+  if (film && filmBtn) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      film.removeAttribute("autoplay"); film.pause(); film.controls = true;
+    }
+    filmBtn.addEventListener("click", () => {
+      const turnOn = film.muted;
+      film.muted = !turnOn;
+      if (turnOn) { film.currentTime = 0; film.play(); }
+      filmBtn.setAttribute("aria-pressed", String(turnOn));
+      const text = (turnOn ? filmBtn.dataset.off : filmBtn.dataset.on) ?? "";
+      filmBtn.setAttribute("aria-label", text);
+      filmBtn.title = text;
+      filmBtn.querySelector('[data-icon="muted"]')?.classList.toggle("hidden", turnOn);
+      filmBtn.querySelector('[data-icon="sound"]')?.classList.toggle("hidden", !turnOn);
+    });
+  }
 
   // The first-visit source src/scripts/attribution.ts keeps (utm_*, src_ref, src_lp).
   function siteSource(): Record<string, string> {
@@ -187,7 +284,8 @@ const label = "block text-sm font-medium text-zinc-700";
     button.disabled = true;
     button.textContent = form.dataset.sending ?? label;
     errorBox?.classList.add("hidden");
-    const clientType = String(data.get("client_type") ?? "");
+    const role = String(data.get("role") ?? "");
+    const platformsCount = String(data.get("platforms_count") ?? "");
     try {
       const res = await fetch(form.dataset.api!, {
         method: "POST",
@@ -196,8 +294,11 @@ const label = "block text-sm font-medium text-zinc-700";
           full_name: data.get("full_name"),
           email: data.get("email"),
           phone,
-          client_type: clientType,
-          website: data.get("website"),
+          role,
+          platforms_count: platformsCount,
+          // Also the older brand / agency split, so the app accepts the lead
+          // even before it knows the role field.
+          client_type: role === "brand_owner" ? "brand" : "agency",
           locale: form.dataset.locale,
           company_url: data.get("company_url"),
           source: { ...siteSource(), src_lp: location.pathname },
@@ -206,8 +307,11 @@ const label = "block text-sm font-medium text-zinc-700";
       if (!res.ok) throw new Error(res.status === 429 ? "too_many" : res.status === 422 ? "invalid" : "failed");
       form.classList.add("hidden");
       done?.classList.remove("hidden");
-      // For the ad pixels in GTM: a lead, never the person's details.
-      (window.dataLayer ??= []).push({ event: "web_lead_submit", site_section: "web", client_type: clientType });
+      // For the ad pixels in GTM: a lead and its answers, never the person's details.
+      (window.dataLayer ??= []).push({
+        event: "web_lead_submit", site_section: "web",
+        client_type: role === "brand_owner" ? "brand" : "agency", lead_role: role, platforms_count: platformsCount,
+      });
     } catch (err) {
       const kind = err instanceof Error ? err.message : "failed";
       if (errorBox) {

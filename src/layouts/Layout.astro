@@ -25,6 +25,9 @@ interface Props {
       post is Home, Blog, post). Each path is the English path. Without it a
       top-level page gets Home plus its nav label. */
   crumbTrail?: { name: string; path: string }[];
+  /** Ads landing pages: the logo and nothing else, no menu, no footer links,
+      so the only things to do are fill the form or leave. */
+  bare?: boolean;
 }
 
 const {
@@ -37,6 +40,7 @@ const {
   locale = "en",
   ogType = "website",
   crumbTrail,
+  bare = false,
 } = Astro.props;
 
 const APP_URL = "https://app.adfunnl.com";
@@ -349,7 +353,13 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
 
-    <!-- Nav -->
+    {bare ? (
+    <header class="absolute inset-x-0 top-0 z-50">
+      <div class="mx-auto flex max-w-6xl items-center px-6 py-5">
+        <img src="/logo.png" alt="AdFunnl" class="h-6 w-auto" />
+      </div>
+    </header>
+    ) : (
     <header class="sticky top-0 z-50 border-b border-zinc-100 bg-white/85 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
         <a href={L("/")} class="shrink-0">
@@ -476,10 +486,15 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
         </div>
       </div>
     </header>
+    )}
 
     <slot />
 
-    <!-- Footer -->
+    {bare ? (
+    <footer class="border-t border-zinc-100 bg-white">
+      <div class="mx-auto max-w-6xl px-6 py-6 text-center text-xs text-zinc-400">© {new Date().getFullYear()} {T.rights}</div>
+    </footer>
+    ) : (
     <footer class="border-t border-zinc-100 bg-zinc-50">
       <div class="mx-auto max-w-6xl px-6 py-14">
         <div class="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr]">
@@ -549,6 +564,7 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
         </div>
       </div>
     </footer>
+    )}
 
   </body>
 </html>

@@ -4,47 +4,76 @@ import StartPage from "../components/StartPage.astro";
 import type { Copy } from "../components/StartPage.astro";
 
 // ── The brief ─────────────────────────────────────────────────────────
-//   Who     People who clicked an AdFunnl ad: brands running their own ads,
-//           and agencies or freelancers running ads for clients.
-//   Promise A person from the team messages them on WhatsApp to set
-//           AdFunnl up with them, in English or Arabic.
-//   Action  Get in touch (the second page whose button is not Start free,
-//           see CLAUDE.md rule 4).
+//   Who     People who clicked an AdFunnl ad: media buyers, their team
+//           leads, agency owners and brand owners.
+//   Promise A free setup call with the team: someone messages them on
+//           WhatsApp to book it, then sets AdFunnl up with them on the call.
+//   Action  The form (the second page whose button is not Start free, see
+//           CLAUDE.md rule 4). The page has no menu or footer links.
 //
 // Rules for anyone editing this page:
 //   - Ads only: not in the menu, and noindex.
 //   - No reply-time promise. Nothing measures how fast we answer.
-//   - Hussein owns this copy; it is a first version.
+//   - The role and platform answers decide who gets a call: keep the values
+//     in step with Lead::ROLES and Lead::PLATFORM_COUNTS in the app.
+//   - Hussein owns this copy.
 
 const copy: Copy = {
   hero: {
-    heading: "See all your ads in one place",
-    body: "AdFunnl brings Meta, TikTok, Snapchat and Google into one dashboard, with Ada, an AI analyst that reads your numbers for you. Leave your details and a person from our team will message you on WhatsApp to set it up with you.",
+    pill: "Free setup call with our team",
+    heading: "We'll set up AdFunnl",
+    accent: "with you",
+    body: "Every ad platform in one live dashboard, with Ada, an AI analyst that reads your numbers and makes the changes you approve. Book a short call and we'll get you running on it, so you skip the learning curve.",
+    points: [
+      "Your ad accounts connected on the call",
+      "Your first dashboard built with you, ready to share",
+      "Your questions answered by the people who build AdFunnl",
+    ],
+    works: "Works with",
+  },
+  film: {
+    heading: "What you'll have after the call",
+    body: "Connect your ad platforms and store, build a dashboard, ask your data questions and share a live report.",
+    src: "/video/hero-film.mp4?v=3",
+    poster: "/video/hero-film-poster.jpg",
+    label: "AdFunnl explainer video: connect ad platforms and stores, build a dashboard, ask your data questions and share a live report",
+    soundOn: "Play with sound",
+    soundOff: "Mute",
+  },
+  flowHeading: "Observe and share data in a couple of clicks, then act on it with AI.",
+  closing: {
+    heading: "Get set up in one call",
+    body: "Leave your details and a person from our team will message you on WhatsApp to pick a time. The call is free.",
+    button: "Book my setup call",
   },
   form: {
+    heading: "Book your free setup call",
+    role: "What best describes you?",
+    roles: {
+      team_lead: "Media buying team lead",
+      agency_owner: "Agency owner",
+      brand_owner: "Brand owner",
+      media_buyer: "Media buyer",
+    },
+    platforms: "How many platforms do you run ads on?",
     name: "Full name",
     email: "Email",
     phone: "Phone (WhatsApp)",
-    phoneHint: "We'll message you on this number.",
+    phoneHint: "We'll message you on this number to book the call.",
     code: "Code",
     other: "Other (type the full number)",
     countries: {
       "+971": "UAE", "+966": "Saudi Arabia", "+20": "Egypt", "+965": "Kuwait",
       "+974": "Qatar", "+973": "Bahrain", "+968": "Oman", "+962": "Jordan",
     },
-    type: "Who do you run ads for?",
-    brand: "My own brand",
-    brandDesc: "I run ads for my own store, product or business.",
-    agency: "My clients",
-    agencyDesc: "I run ads for other businesses, as an agency or a freelancer.",
-    website: "Website or Instagram",
-    websiteHint: "(optional)",
-    submit: "Get in touch",
+    submit: "Book my setup call",
     sending: "Sending…",
+    privacy: "We only use your details to set up your call.",
+    privacyLink: "Privacy policy",
   },
   done: {
     heading: "Thanks, we have your details",
-    body: "A person from our team will message you on WhatsApp.",
+    body: "A person from our team will message you on WhatsApp to book your setup call.",
   },
   error: "Something went wrong. Check your details and try again.",
   phoneInvalid: "This doesn't look like a mobile number for the country code you picked.",
@@ -53,6 +82,6 @@ const copy: Copy = {
 };
 ---
 
-<Layout title="Get in touch" seoTitle="Get in touch with AdFunnl" description="Leave your details and the AdFunnl team will message you on WhatsApp to set it up with you." noindex>
+<Layout title="Book your free setup call" seoTitle="Book a free AdFunnl setup call" description="Book a free call and the AdFunnl team will set it up with you: your ad accounts connected and your first dashboard built." noindex bare>
   <StartPage copy={copy} locale="en" />
 </Layout>

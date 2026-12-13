@@ -21,11 +21,12 @@ export interface Copy {
     heading: string;
     role: string;
     /** Keyed by the value the app stores (Lead::ROLES). */
-    roles: Record<"team_lead" | "agency_owner" | "brand_owner" | "media_buyer", string>;
+    roles: Record<"team_lead" | "agency_owner" | "brand_owner" | "media_buyer" | "other", string>;
     platforms: string;
     name: string; email: string; phone: string; phoneHint: string; code: string; other: string;
     /** Country names for the code picker, keyed by dialling code. */
     countries: Record<string, string>;
+    website: string; websiteHint: string;
     submit: string; sending: string; privacy: string; privacyLink: string;
   };
   done: { heading: string; body: string };
@@ -40,7 +41,7 @@ interface Props {
   locale: "en" | "ar";
 }
 const { copy, locale } = Astro.props;
-const ROLE_ORDER = ["team_lead", "agency_owner", "brand_owner", "media_buyer"] as const;
+const ROLE_ORDER = ["team_lead", "agency_owner", "brand_owner", "media_buyer", "other"] as const;
 const PLATFORM_COUNTS = ["1", "2", "3", "4+"];
 const API = "https://api.adfunnl.com/api/v1/public/leads";
 const CODES = ["+971", "+966", "+20", "+965", "+974", "+973", "+968", "+962"];
@@ -99,7 +100,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
             <legend class={label}>{copy.form.role}</legend>
             <div class="mt-2 grid grid-cols-2 gap-2.5">
               {ROLE_ORDER.map((r) => (
-                <label class={`${choice} min-h-[3.25rem] px-3.5 py-2.5 pe-8 leading-snug`}>
+                <label class={`${choice} ${r === "other" ? "col-span-2 min-h-[2.75rem]" : "min-h-[3.25rem]"} px-3.5 py-2.5 pe-8 leading-snug`}>
                   <input type="radio" name="role" value={r} required class="peer sr-only" />
                   <span class="absolute end-2.5 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded-full border border-zinc-300 bg-white peer-checked:border-brand-600 peer-checked:bg-brand-600">
                     <svg viewBox="0 0 12 12" class="h-2.5 w-2.5 text-white" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -141,6 +142,9 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
             </div>
             <p class="mt-1 text-xs text-zinc-400">{copy.form.phoneHint}</p>
           </div>
+          <label class={label}>{copy.form.website} <span class="font-normal text-zinc-400">{copy.form.websiteHint}</span>
+            <input name="website" autocomplete="url" dir="ltr" maxlength="300" class={input} />
+          </label>
 
           <!-- Left empty by people; bots fill it in, and the app drops those. -->
           <input name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" />
@@ -296,6 +300,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           phone,
           role,
           platforms_count: platformsCount,
+          website: data.get("website"),
           // Also the older brand / agency split, so the app accepts the lead
           // even before it knows the role field.
           client_type: role === "brand_owner" ? "brand" : "agency",

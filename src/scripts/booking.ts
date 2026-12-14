@@ -168,3 +168,204 @@ export function createSlotPicker(root: HTMLElement, locale: Locale, onChange: (s
     selected: () => slot,
   };
 }
+
+// ── The calendar: a month grid of days, then the picked day's times ─────
+// Used by /start's second step. Markup it expects inside `root`:
+//   [data-cal-prev] [data-cal-next]  month arrows (buttons)
+//   [data-cal-month]                 the month's name
+//   [data-cal-head]                  the weekday header row (a <tr>)
+//   [data-cal-body]                  the weeks (a <tbody>)
+//   [data-slot-times]                where the time buttons go
+//   [data-slot-zone]                 "Times in {zone}", with {zone} filled in here
+// and on `root` itself: data-prev, data-next, data-today (labels).
+//
+// Weeks start on Sunday in both languages. Only days with at least one free
+// time can be pressed; the others are aria-disabled and out of the Tab order.
+// The arrows reach only the months that hold the offered window (today to two
+// weeks on, or the last offered time if later). Picking a day or a time
+// updates the buttons in place, so focus stays on the one just pressed.
+
+const DAY_BASE = "relative mx-auto flex h-10 w-full max-w-[2.75rem] items-center justify-center rounded-xl text-[14px] tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300";
+const DAY_OPEN =
+  `${DAY_BASE} border border-brand-200 bg-white font-semibold text-brand-800 hover:border-brand-400 ` +
+  "aria-pressed:border-brand-600 aria-pressed:bg-brand-600 aria-pressed:text-white aria-pressed:shadow-md aria-pressed:shadow-brand-200";
+const DAY_SHUT = `${DAY_BASE} cursor-default text-zinc-300`;
+const TIME =
+  "w-full rounded-xl border border-zinc-200 bg-white px-2 py-2 text-[14px] font-medium tabular-nums text-zinc-700 transition hover:border-brand-300 " +
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 " +
+  "aria-pressed:border-brand-500 aria-pressed:bg-brand-50 aria-pressed:text-brand-800 aria-pressed:ring-2 aria-pressed:ring-brand-200";
+
+/** The visitor's local calendar day, "2026-12-16". */
+function localKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+const monthIndex = (d: Date) => d.getFullYear() * 12 + d.getMonth();
+
+export interface SlotCalendar {
+  /** Show these slots (keeps the picked day and time when they still exist). */
+  setSlots(slots: string[]): void;
+  /** The picked slot's ISO start time, or null. */
+  selected(): string | null;
+}
+
+export function createSlotCalendar(root: HTMLElement, locale: Locale, onChange: (slot: string | null) => void): SlotCalendar {
+  const prevBtn = root.querySelector<HTMLButtonElement>("[data-cal-prev]")!;
+  const nextBtn = root.querySelector<HTMLButtonElement>("[data-cal-next]")!;
+  const monthEl = root.querySelector<HTMLElement>("[data-cal-month]")!;
+  const headEl = root.querySelector<HTMLElement>("[data-cal-head]")!;
+  const bodyEl = root.querySelector<HTMLElement>("[data-cal-body]")!;
+  const timesEl = root.querySelector<HTMLElement>("[data-slot-times]")!;
+  const zoneEl = root.querySelector<HTMLElement>("[data-slot-zone]");
+  if (zoneEl) zoneEl.textContent = (zoneEl.dataset.template ?? "{zone}").replace("{zone}", zoneCity(browserZone()));
+  const todayLabel = root.dataset.today ?? "";
+  const loc = intlLocale(locale);
+
+  // Weekday header, Sunday first. 7 January 2024 was a Sunday.
+  const short = new Intl.DateTimeFormat(loc, { weekday: locale === "ar" ? "narrow" : "short" });
+  const long = new Intl.DateTimeFormat(loc, { weekday: "long" });
+  headEl.replaceChildren(
+    ...Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(2024, 0, 7 + i);
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.abbr = long.format(d);
+      th.className = "pb-1 text-center text-[11px] font-semibold uppercase tracking-wide text-zinc-400";
+      th.textContent = short.format(d);
+      return th;
+    }),
+  );
+
+  const monthName = new Intl.DateTimeFormat(loc, { month: "long", year: "numeric" });
+  const fullDate = new Intl.DateTimeFormat(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const dayNum = new Intl.DateTimeFormat(loc, { day: "numeric" });
+
+  let byDay = new Map<string, string[]>();
+  let day: string | null = null;
+  let slot: string | null = null;
+  let view = monthIndex(new Date());
+  let minView = view;
+  let maxView = view;
+
+  const setArrow = (btn: HTMLButtonElement, off: boolean) => {
+    // aria-disabled, not disabled, so focus stays on the arrow at the edge.
+    btn.setAttribute("aria-disabled", String(off));
+    btn.classList.toggle("opacity-30", off);
+    btn.classList.toggle("cursor-default", off);
+  };
+
+  function renderMonth() {
+    const year = Math.floor(view / 12);
+    const month = view % 12;
+    monthEl.textContent = monthName.format(new Date(year, month, 1));
+    setArrow(prevBtn, view <= minView);
+    setArrow(nextBtn, view >= maxView);
+    const lead = new Date(year, month, 1).getDay();
+    const count = new Date(year, month + 1, 0).getDate();
+    const todayKey = localKey(new Date());
+    const rows: HTMLTableRowElement[] = [];
+    let row = document.createElement("tr");
+    for (let i = 0; i < lead; i++) row.append(document.createElement("td"));
+    for (let n = 1; n <= count; n++) {
+      const date = new Date(year, month, n);
+      const key = localKey(date);
+      const open = byDay.has(key);
+      const td = document.createElement("td");
+      td.className = "p-0.5";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = open ? DAY_OPEN : DAY_SHUT;
+      b.dataset.value = key;
+      b.textContent = dayNum.format(date);
+      const isToday = key === todayKey;
+      b.setAttribute("aria-label", `${fullDate.format(date)}${isToday && todayLabel ? `, ${todayLabel}` : ""}`);
+      if (isToday) {
+        b.setAttribute("aria-current", "date");
+        const dot = document.createElement("span");
+        dot.setAttribute("aria-hidden", "true");
+        dot.className = "absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-current";
+        b.append(dot);
+        if (!open) b.classList.add("font-semibold", "text-zinc-500");
+      }
+      if (open) {
+        b.setAttribute("aria-pressed", String(key === day));
+        b.addEventListener("click", () => pickDay(key));
+      } else {
+        b.setAttribute("aria-disabled", "true");
+        b.tabIndex = -1;
+      }
+      td.append(b);
+      row.append(td);
+      if (row.children.length === 7) { rows.push(row); row = document.createElement("tr"); }
+    }
+    if (row.children.length) {
+      while (row.children.length < 7) row.append(document.createElement("td"));
+      rows.push(row);
+    }
+    bodyEl.replaceChildren(...rows);
+  }
+
+  function pickDay(key: string) {
+    if (day === key) return;
+    day = key;
+    slot = null;
+    bodyEl.querySelectorAll<HTMLButtonElement>("button[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === day)));
+    renderTimes();
+    onChange(null);
+  }
+
+  function renderTimes() {
+    timesEl.replaceChildren(
+      ...(day ? byDay.get(day) ?? [] : []).map((iso) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = TIME;
+        b.dataset.value = iso;
+        b.textContent = timeLabel(new Date(iso), locale);
+        b.setAttribute("aria-pressed", String(iso === slot));
+        b.addEventListener("click", () => {
+          slot = iso;
+          timesEl.querySelectorAll<HTMLButtonElement>("button").forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.value === slot)));
+          onChange(slot);
+        });
+        return b;
+      }),
+    );
+  }
+
+  const go = (step: number) => {
+    const to = view + step;
+    if (to < minView || to > maxView) return;
+    view = to;
+    renderMonth();
+  };
+  prevBtn.addEventListener("click", () => go(-1));
+  nextBtn.addEventListener("click", () => go(1));
+
+  return {
+    setSlots(slots) {
+      slots = [...validSlots(slots)].sort();
+      byDay = new Map();
+      slots.forEach((iso) => {
+        const key = localKey(new Date(iso));
+        byDay.set(key, [...(byDay.get(key) ?? []), iso]);
+      });
+      if (!day || !byDay.has(day)) day = byDay.keys().next().value ?? null;
+      if (slot && !slots.includes(slot)) slot = null;
+      const now = new Date();
+      const windowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
+      const last = slots.length ? new Date(slots[slots.length - 1]) : now;
+      minView = monthIndex(now);
+      maxView = Math.max(monthIndex(windowEnd), monthIndex(last));
+      if (day) {
+        const [y, m] = day.split("-").map(Number);
+        view = y * 12 + (m - 1);
+      }
+      view = Math.min(Math.max(view, minView), maxView);
+      renderMonth();
+      renderTimes();
+      onChange(slot);
+    },
+    selected: () => slot,
+  };
+}

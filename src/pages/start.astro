@@ -6,8 +6,9 @@ import type { Copy } from "../components/StartPage.astro";
 // ── The brief ─────────────────────────────────────────────────────────
 //   Who     People who clicked an AdFunnl ad: media buyers, their team
 //           leads, agency owners and brand owners.
-//   Promise A free setup call with the team: they pick a 30-minute slot on
-//           the form, and someone sets AdFunnl up with them on the call.
+//   Promise A free setup call with the team: they leave their details, then
+//           pick a 30-minute slot in a calendar, and someone sets AdFunnl
+//           up with them on the call.
 //           If no times can be offered, someone messages them on WhatsApp
 //           to find one.
 //   Action  The form (the second page whose button is not Start free, see
@@ -21,8 +22,8 @@ import type { Copy } from "../components/StartPage.astro";
 //   - The call time step promises a WhatsApp confirmation only when the app
 //     says it sends one (the slots reply's `whatsapp`); otherwise email.
 //   - Hussein owns this copy. The call booking strings (slot, booked,
-//     alreadyBooked, and the /meeting page) are a first version for him to
-//     revise.
+//     alreadyBooked, form.submit, the booking FAQ answer, and the /meeting
+//     page) are a first version for him to revise.
 
 const copy: Copy = {
   hero: {
@@ -84,7 +85,7 @@ const copy: Copy = {
       },
       {
         q: "How do I book it?",
-        a: "Fill in the form on this page and pick a time that suits you. If no time is open, someone from our team will message you on WhatsApp to find one. The call is free.",
+        a: "Fill in your details, then pick a time in the calendar. If no time is open, someone from our team will message you on WhatsApp to find one. The call is free.",
       },
       {
         q: "Will the AI change my clients' ads on its own?",
@@ -150,18 +151,22 @@ const copy: Copy = {
       "+971": "UAE", "+966": "Saudi Arabia", "+20": "Egypt", "+965": "Kuwait",
       "+974": "Qatar", "+973": "Bahrain", "+968": "Oman", "+962": "Jordan",
     },
-    submit: "Book my setup call",
+    submit: "Book a call",
     sending: "Sending…",
   },
   slot: {
-    heading: "Pick a time for your 30-minute call",
+    heading: "Pick a time for your call, {name}",
+    sub: "The call takes 30 minutes. Pick a day, then a time.",
     zone: "Times in {zone} time",
     loading: "Loading times…",
-    days: "Day",
     times: "Time",
+    prev: "Previous month",
+    next: "Next month",
+    today: "today",
     fallback: "We'll message you on WhatsApp to find a time.",
     whatsapp: "We'll confirm on WhatsApp and send a reminder before the call.",
     email: "We'll email you the calendar invite.",
+    confirm: "Confirm",
     pick: "Pick a time to book your call.",
     taken: "Someone just booked that time. Pick another one.",
   },

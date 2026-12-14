@@ -2,8 +2,9 @@
 // The ads landing page (/start and /ar/start). Not in the menu: ads link
 // here, and the page has no menu or footer links of its own (Layout `bare`),
 // so the visitor can fill the form or leave. It posts the details to the app
-// (POST /api/v1/public/leads) with the call time they picked (GET
-// /api/v1/public/booking_slots), where the team sees them in /admin → Leads,
+// (POST /api/v1/public/leads), then shows a calendar of call times (GET
+// /api/v1/public/booking_slots) and books the one they pick with the token
+// the first reply gave. The team sees the lead in /admin → Leads,
 // together with where the visitor came from (the first-visit source
 // src/scripts/attribution.ts keeps). Its button is the second exception to the
 // Start free rule (CLAUDE.md rule 4). The sections under the form reuse the
@@ -61,22 +62,29 @@ export interface Copy {
     website: string; websiteHint: string;
     submit: string; sending: string;
   };
-  /** The call time step, after the details. */
+  /** The second step, once the details are saved: a calendar to pick the call's time. */
   slot: {
+    /** Has {name}, the first word of the name they gave. */
     heading: string;
+    /** Under the heading: how long the call is, and what to do. */
+    sub: string;
     /** Has {zone}, the visitor's city from their browser's time zone. */
     zone: string;
     loading: string;
-    days: string; times: string;
-    /** No times to offer (the request failed or every slot is taken): the form sends without one. */
+    times: string;
+    /** Labels for the month arrows, and the word read out after today's date. */
+    prev: string; next: string; today: string;
+    /** No times to offer (the request failed or every slot is taken). The
+     *  lead is already saved, so this is the end: we message them. */
     fallback: string;
     /** Only when the app sends WhatsApp messages for calls. */
     whatsapp: string;
     /** Otherwise. */
     email: string;
+    confirm: string;
     /** Under the disabled button until a time is picked. */
     pick: string;
-    /** The picked time was taken while they filled the form. */
+    /** The picked time was taken meanwhile. */
     taken: string;
   };
   /** No call booked: no times were offered, or the app couldn't book one. */
@@ -100,7 +108,7 @@ const PLATFORM_COUNTS = ["1", "2", "3", "4+"];
 // How many clients they manage. Fewer than 3 is set up without a call: the
 // form gives way to a Start free link (Hussein, 14 December 2026), so that
 // path never books a call. 3 or more sends it with the lead (Lead::CLIENT_COUNTS
-// in the app) and goes on to the call time step.
+// in the app) and goes on to the calendar.
 const CLIENT_COUNTS = ["1", "2", "3-9", "10+"];
 const SELF_SERVE = ["1", "2"];
 const APP_URL = "https://app.adfunnl.com";
@@ -219,7 +227,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       <div class="pointer-events-none absolute -inset-6 -z-10 rounded-[2.6rem] bg-[radial-gradient(ellipse_at_center,rgba(139,115,230,.45),transparent_70%)] blur-2xl" aria-hidden="true"></div>
       <div class="rounded-[2.1rem] border border-white/20 bg-white/10 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,.3)] backdrop-blur-md sm:p-2">
       <div class="rounded-[1.7rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,.6)] sm:p-8">
-        <form id="lead-form" class="space-y-5" novalidate data-locale={locale} data-result={JSON.stringify({ done: copy.done, booked: copy.booked, alreadyBooked: copy.alreadyBooked, taken: copy.slot.taken })} data-error={copy.error} data-phone-invalid={copy.phoneInvalid} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
+        <form id="lead-form" class="space-y-5" novalidate data-locale={locale} data-result={JSON.stringify({ done: copy.done, booked: copy.booked, alreadyBooked: copy.alreadyBooked, taken: copy.slot.taken, fallback: copy.slot.fallback })} data-error={copy.error} data-phone-invalid={copy.phoneInvalid} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
           <h2 class="font-display text-xl font-bold tracking-tight text-[#1e1b4b]">{copy.form.heading}</h2>
 
           <fieldset>
@@ -316,29 +324,52 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
             <input name="website" autocomplete="url" dir="ltr" maxlength="300" class={input} />
           </label>
 
-          <!-- The call time. Required while there are times to offer; with
-               none (or no answer from the app) the form sends without one. -->
-          <fieldset id="slot-step" data-state="loading">
-            <legend class={label}>{copy.slot.heading}</legend>
-            <p data-slot-loading class="mt-2 text-sm text-zinc-400" role="status">{copy.slot.loading}</p>
-            <p data-slot-fallback class="mt-2 hidden rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800">{copy.slot.fallback}</p>
-            <div data-slot-picker class="hidden">
-              <p data-slot-zone data-template={copy.slot.zone} class="mt-1 text-xs text-zinc-400"></p>
-              <div data-slot-days role="group" aria-label={copy.slot.days} class="mt-2 flex flex-wrap gap-2"></div>
-              <div data-slot-times role="group" aria-label={copy.slot.times} class="mt-3 hidden grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
-              <p data-slot-note-whatsapp class="mt-3 hidden text-xs text-zinc-500">{copy.slot.whatsapp}</p>
-              <p data-slot-note-email class="mt-3 hidden text-xs text-zinc-500">{copy.slot.email}</p>
-            </div>
-          </fieldset>
-
           <!-- Left empty by people; bots fill it in, and the app drops those. -->
           <input name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" />
           <p id="lead-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
-          <button type="submit" disabled aria-describedby="slot-pick" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">{copy.form.submit}</button>
-          <p id="slot-pick" class="-mt-2 hidden text-center text-xs text-zinc-400">{copy.slot.pick}</p>
+          <button type="submit" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">{copy.form.submit}</button>
           <p class="-mt-2 text-center text-sm text-zinc-500">{copy.form.reassure}</p>
           </div>
         </form>
+
+        <!-- Step two, once the details are saved: the call time in a calendar.
+             Days with a free time can be pressed; the picked day's times sit
+             beside the calendar on wide screens and under it on phones. -->
+        <div id="lead-slot" class="hidden" data-heading={copy.slot.heading} data-prev={copy.slot.prev} data-next={copy.slot.next} data-today={copy.slot.today}>
+          <h2 id="slot-heading" tabindex="-1" class="font-display text-xl font-bold tracking-tight text-[#1e1b4b] outline-none"></h2>
+          <p class="mt-1.5 text-sm text-zinc-500">{copy.slot.sub}</p>
+          <p data-slot-loading class="mt-5 text-sm text-zinc-400" role="status">{copy.slot.loading}</p>
+          <div data-slot-picker class="hidden">
+            <div class="mt-5 grid gap-5 sm:grid-cols-[minmax(0,1fr)_9rem]">
+              <div class="rounded-2xl border border-zinc-200/80 bg-white/80 p-3">
+                <div class="flex items-center justify-between gap-2 px-1">
+                  <button type="button" data-cal-prev aria-label={copy.slot.prev} title={copy.slot.prev}
+                    class="flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+                    <svg viewBox="0 0 20 20" class="h-4 w-4 rtl:-scale-x-100" aria-hidden="true"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <p id="cal-month" data-cal-month aria-live="polite" class="font-display text-[15px] font-bold text-[#1e1b4b]"></p>
+                  <button type="button" data-cal-next aria-label={copy.slot.next} title={copy.slot.next}
+                    class="flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 transition hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+                    <svg viewBox="0 0 20 20" class="h-4 w-4 rtl:-scale-x-100" aria-hidden="true"><path d="M8 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+                <table class="mt-2 w-full table-fixed border-collapse" aria-labelledby="cal-month">
+                  <thead><tr data-cal-head></tr></thead>
+                  <tbody data-cal-body></tbody>
+                </table>
+              </div>
+              <div>
+                <p data-slot-zone data-template={copy.slot.zone} class="text-xs text-zinc-400"></p>
+                <div data-slot-times role="group" aria-label={copy.slot.times} class="mt-2 grid grid-cols-3 gap-2 sm:max-h-[19rem] sm:grid-cols-1 sm:overflow-y-auto sm:p-0.5"></div>
+              </div>
+            </div>
+            <p data-slot-note-whatsapp class="mt-4 hidden text-xs text-zinc-500">{copy.slot.whatsapp}</p>
+            <p data-slot-note-email class="mt-4 hidden text-xs text-zinc-500">{copy.slot.email}</p>
+            <p id="slot-error" class="mt-4 hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
+            <button type="button" id="slot-confirm" disabled aria-describedby="slot-pick" class="mt-4 w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">{copy.slot.confirm}</button>
+            <p id="slot-pick" class="mt-2 text-center text-xs text-zinc-400">{copy.slot.pick}</p>
+          </div>
+        </div>
 
         <div id="lead-done" class="hidden py-10 text-center" role="status">
           <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[linear-gradient(160deg,#ffffff,#ece7fd_55%,#a796ef)] shadow-[0_12px_24px_-12px_rgba(43,29,97,.55)] ring-1 ring-white">
@@ -558,7 +589,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 </style>
 
 <script>
-  import { API_BASE, browserZone, createSlotPicker, fetchSlots, validSlots, whenLabel, type Locale, type SlotPicker } from "../scripts/booking";
+  import { API_BASE, browserZone, createSlotCalendar, fetchSlots, validSlots, whenLabel, type Locale, type SlotCalendar, type SlotsReply } from "../scripts/booking";
 
   const form = document.getElementById("lead-form") as HTMLFormElement | null;
   const done = document.getElementById("lead-done");
@@ -714,71 +745,104 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   });
   phoneInput?.addEventListener("input", () => phoneInput.setCustomValidity(""));
 
-  // ── The call time ──
-  // Required while there are times to offer. When the slots request fails or
-  // returns none, the step says we'll message them to find a time and the form
-  // sends without one, so no lead is lost.
+  // ── Two steps: the details, then the call time ──
+  // Step one sends the details with no time and `booking_step: true` (the app
+  // holds the staff email until the call is booked or the time runs out). Its
+  // reply gives a booking token; step two shows a calendar and books the
+  // picked time with that token. The lead is saved from step one on, so
+  // anything that goes wrong in step two ends on "we'll message you".
   type Result = {
     done: { heading: string; body: string };
     booked: { heading: string; whatsapp: string; email: string };
     alreadyBooked: { heading: string; whatsapp: string; email: string };
     taken: string;
+    fallback: string;
   };
   const result: Result | null = form ? JSON.parse(form.dataset.result ?? "null") : null;
   const locale: Locale = form?.dataset.locale === "ar" ? "ar" : "en";
-  const step = document.getElementById("slot-step");
   const submitButton = form?.querySelector("button[type=submit]") as HTMLButtonElement | null;
+  const slotStep = document.getElementById("lead-slot");
+  const slotHeading = document.getElementById("slot-heading");
+  const confirmButton = document.getElementById("slot-confirm") as HTMLButtonElement | null;
   const pickHint = document.getElementById("slot-pick");
-  let offering = false; // true while there are times to pick from
+  const slotError = document.getElementById("slot-error");
   let whatsapp = false;
-  let picker: SlotPicker | null = null;
-  let bookingToken: string | null = null; // after a 409, to book for the same lead
+  let calendar: SlotCalendar | null = null;
+  let bookingToken: string | null = null;
+  let savedDetails: Record<string, unknown> | null = null; // step one's body, for an expired token
+  let gtmAnswers: Record<string, string> = {};
   let leadPushed = false;
-  let sending = false;
+  let confirming = false;
 
-  function syncButton() {
-    if (!submitButton || sending) return;
-    const needsSlot = !step || step.dataset.state === "loading" || (offering && !picker?.selected());
-    submitButton.disabled = needsSlot;
-    pickHint?.classList.toggle("hidden", !(offering && !picker?.selected()));
-  }
+  // The slots are fetched on page load, so the calendar is usually ready the
+  // moment step two opens; an answer older than two minutes is fetched again.
+  const SLOTS_FRESH_MS = 2 * 60 * 1000;
+  let slotsAt = 0;
+  const loadSlots = (): Promise<SlotsReply | null> =>
+    fetchSlots().then((reply) => {
+      if (reply) { whatsapp = reply.whatsapp; slotsAt = Date.now(); }
+      return reply;
+    }).catch(() => null);
+  let slotsPromise: Promise<SlotsReply | null> | null = form ? loadSlots() : null;
 
-  function showSlots(slots: string[]) {
-    if (!step) return;
-    offering = slots.length > 0;
-    step.dataset.state = offering ? "picking" : "fallback";
-    step.querySelector("[data-slot-loading]")?.classList.add("hidden");
-    step.querySelector("[data-slot-fallback]")?.classList.toggle("hidden", offering);
-    step.querySelector("[data-slot-picker]")?.classList.toggle("hidden", !offering);
-    step.querySelector("[data-slot-note-whatsapp]")?.classList.toggle("hidden", !whatsapp);
-    step.querySelector("[data-slot-note-email]")?.classList.toggle("hidden", whatsapp);
-    if (offering) {
-      picker ??= createSlotPicker(step, locale, syncButton);
-      picker.setSlots(slots);
-    }
-    syncButton();
-  }
+  const post = (body: object) => fetch(`${API_BASE}/leads`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
-  if (form && step) {
-    fetchSlots()
-      .then((reply) => {
-        whatsapp = reply?.whatsapp ?? false;
-        showSlots(reply?.slots ?? []);
-      })
-      .catch(() => showSlots([])); // never left on "loading"
-  }
+  const pushLead = () => {
+    if (leadPushed) return;
+    leadPushed = true;
+    (window.dataLayer ??= []).push({ event: "web_lead_submit", ...gtmAnswers });
+  };
 
   function finish(heading: string, body: string) {
-    if (!form) return;
     const headingEl = done?.querySelector("[data-done-heading]");
     const bodyEl = done?.querySelector("[data-done-body]");
     if (headingEl) headingEl.textContent = heading;
     if (bodyEl) bodyEl.textContent = body;
-    form.classList.add("hidden");
+    form?.classList.add("hidden");
+    slotStep?.classList.add("hidden");
     done?.classList.remove("hidden");
     done?.scrollIntoView({ block: "nearest" });
   }
+  const noCall = () => result && finish(result.done.heading, result.done.body);
+  const noSlots = () => result && finish(result.done.heading, result.fallback);
+  const alreadyBooked = () => result && finish(result.alreadyBooked.heading, whatsapp ? result.alreadyBooked.whatsapp : result.alreadyBooked.email);
 
+  function syncConfirm() {
+    if (!confirmButton || confirming) return;
+    const picked = !!calendar?.selected();
+    confirmButton.disabled = !picked;
+    pickHint?.classList.toggle("hidden", picked);
+  }
+
+  function showCalendar(slots: string[]) {
+    if (!slotStep) return;
+    slotStep.querySelector("[data-slot-loading]")?.classList.add("hidden");
+    slotStep.querySelector("[data-slot-picker]")?.classList.remove("hidden");
+    slotStep.querySelector("[data-slot-note-whatsapp]")?.classList.toggle("hidden", !whatsapp);
+    slotStep.querySelector("[data-slot-note-email]")?.classList.toggle("hidden", whatsapp);
+    calendar ??= createSlotCalendar(slotStep, locale, syncConfirm);
+    calendar.setSlots(slots);
+  }
+
+  async function openSlotStep(firstName: string) {
+    if (!form || !slotStep || !slotHeading) return;
+    slotHeading.textContent = (slotStep.dataset.heading ?? "").replace("{name}", firstName);
+    form.classList.add("hidden");
+    slotStep.classList.remove("hidden");
+    slotHeading.focus();
+    document.getElementById("form")?.scrollIntoView({ block: "nearest" });
+    let reply = await (slotsPromise ?? loadSlots());
+    if (!reply || Date.now() - slotsAt > SLOTS_FRESH_MS) reply = (await loadSlots()) ?? reply;
+    const slots = validSlots(reply?.slots);
+    if (slots.length === 0) return noSlots();
+    showCalendar(slots);
+  }
+
+  // ── Step one: the details ──
   form?.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!result || !submitButton) return;
@@ -791,19 +855,17 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
     const clientsCount = String(data.get("clients_count") ?? "");
     // 1 or 2 clients: the form is hidden and they sign up instead, so no lead and no call.
     if (form.querySelector<HTMLInputElement>("input[name=clients_count]:checked")?.dataset.selfServe === "1") return;
-    const slot = offering ? picker?.selected() ?? null : null;
-    if (offering && !slot) return syncButton();
     const label = submitButton.textContent;
-    sending = true;
     submitButton.disabled = true;
     submitButton.textContent = form.dataset.sending ?? label;
     errorBox?.classList.add("hidden");
     const role = String(data.get("role") ?? "");
     const platformsCount = String(data.get("platforms_count") ?? "");
-    // The lead's details, built once and sent with every request below (the
-    // first try, the retry with a booking token, the resend without a time).
+    const fullName = String(data.get("full_name") ?? "");
+    // The lead's details, built once: sent now, and again only if step two's
+    // token has expired, which the app matches to the same lead.
     const details = {
-      full_name: data.get("full_name"),
+      full_name: fullName,
       email: data.get("email"),
       phone,
       role,
@@ -817,87 +879,93 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       locale: form.dataset.locale,
       company_url: data.get("company_url"),
       source: { ...siteSource(), src_lp: location.pathname },
+      booking_step: true,
     };
-    const booking = slot ? { slot_starts_at: slot, time_zone: browserZone() } : {};
-    const post = (body: object) => fetch(`${API_BASE}/leads`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
     // For the ad pixels in GTM: a lead and its answers, never the person's details.
-    const gtmAnswers = {
+    gtmAnswers = {
       site_section: "web",
       client_type: role === "brand_owner" ? "brand" : "agency", lead_role: role, platforms_count: platformsCount, clients_count: clientsCount,
     };
-    const pushLead = () => {
-      if (leadPushed) return;
-      leadPushed = true;
-      (window.dataLayer ??= []).push({ event: "web_lead_submit", ...gtmAnswers });
-    };
-    const noCall = () => finish(result.done.heading, result.done.body);
     try {
-      // After a 409 the lead is already saved: the token books for it (the
-      // details ride along unchanged; the app reads only the token then). An
-      // expired token (an hour) sends the whole form again, which the app
-      // matches to the same lead.
-      let res = await post(bookingToken ? { ...details, booking_token: bookingToken, ...booking } : { ...details, ...booking });
-      let reply = await res.json().catch(() => ({}));
-      if (res.status === 422 && reply?.error === "booking_expired") {
-        bookingToken = null;
-        res = await post({ ...details, ...booking });
-        reply = await res.json().catch(() => ({}));
-      }
-      // The per-IP cap on booking must not cost us the lead: send the details
-      // once more with no time (and no token), and the team messages them.
-      if (res.status === 429 && (slot || bookingToken)) {
-        bookingToken = null;
-        res = await post(details);
-        if (res.status !== 201) throw new Error("too_many");
-        pushLead();
-        return noCall();
-      }
+      const res = await post(details);
+      const reply = await res.json().catch(() => ({}));
       if (res.status === 429) throw new Error("too_many");
       if (res.status === 422) throw new Error("invalid");
-
-      if (res.status === 409 && reply?.error === "slot_taken") {
-        pushLead(); // the lead is saved, only the time was taken
-        bookingToken = typeof reply.booking_token === "string" ? reply.booking_token : null;
-        const slots = validSlots(reply.slots);
-        if (!bookingToken || slots.length === 0) return noCall();
-        showSlots(slots);
-        if (errorBox) {
-          errorBox.textContent = result.taken;
-          errorBox.classList.remove("hidden");
-        }
-        sending = false;
-        submitButton.textContent = label;
-        syncButton();
-        step?.scrollIntoView({ block: "nearest" });
-        return;
-      }
       if (!res.ok) throw new Error("failed");
 
       pushLead();
-      if (reply?.already_booked) {
-        finish(result.alreadyBooked.heading, whatsapp ? result.alreadyBooked.whatsapp : result.alreadyBooked.email);
-      } else if (reply?.booked === true && typeof reply.starts_at === "string") {
-        (window.dataLayer ??= []).push({ event: "web_meeting_booked", ...gtmAnswers });
-        const body = (whatsapp ? result.booked.whatsapp : result.booked.email).replace("{when}", whenLabel(reply.starts_at, locale));
-        finish(result.booked.heading, body);
-      } else {
-        // No slot sent, or the app couldn't book the one sent (a repeat whose
-        // details didn't match, a failure on its side): never say booked.
-        noCall();
-      }
+      if (reply?.already_booked) return alreadyBooked();
+      if (typeof reply?.booking_token !== "string") return noCall(); // a repeat by email whose phone didn't match
+      bookingToken = reply.booking_token;
+      savedDetails = details;
+      openSlotStep(fullName.trim().split(/\s+/)[0] ?? "");
     } catch (err) {
       const kind = err instanceof Error ? err.message : "failed";
       if (errorBox) {
         errorBox.textContent = (kind === "too_many" ? form.dataset.tooMany : kind === "invalid" ? form.dataset.error : form.dataset.failed) ?? "";
         errorBox.classList.remove("hidden");
       }
-      sending = false;
+      submitButton.disabled = false;
       submitButton.textContent = label;
-      syncButton();
+    }
+  });
+
+  // ── Step two: book the picked time with the token ──
+  confirmButton?.addEventListener("click", async () => {
+    const slot = calendar?.selected();
+    if (!result || !slot || !bookingToken || confirming) return;
+    const label = confirmButton.textContent;
+    confirming = true;
+    confirmButton.disabled = true;
+    confirmButton.textContent = form?.dataset.sending ?? label;
+    slotError?.classList.add("hidden");
+    const booking = { slot_starts_at: slot, time_zone: browserZone() };
+    const again = () => {
+      confirming = false;
+      confirmButton.textContent = label;
+      syncConfirm();
+    };
+    try {
+      let res = await post({ booking_token: bookingToken, ...booking });
+      let reply = await res.json().catch(() => ({}));
+      // The token lasts an hour: past that, the details go again with the
+      // time, and the app books for the same lead.
+      if (res.status === 422 && reply?.error === "booking_expired" && savedDetails) {
+        bookingToken = null;
+        res = await post({ ...savedDetails, ...booking });
+        reply = await res.json().catch(() => ({}));
+      }
+      // The per-IP cap on booking: the lead is saved, so the team messages them.
+      if (res.status === 429) return noCall();
+
+      if (res.status === 409 && reply?.error === "slot_taken") {
+        if (typeof reply.booking_token === "string") bookingToken = reply.booking_token;
+        const slots = validSlots(reply.slots);
+        if (!bookingToken || slots.length === 0) return noSlots();
+        calendar?.setSlots(slots);
+        if (slotError) {
+          slotError.textContent = result.taken;
+          slotError.classList.remove("hidden");
+        }
+        return again();
+      }
+      if (typeof reply?.booking_token === "string") bookingToken = reply.booking_token;
+      if (reply?.already_booked) return alreadyBooked();
+      if (res.ok && reply?.booked === true && typeof reply.starts_at === "string") {
+        (window.dataLayer ??= []).push({ event: "web_meeting_booked", ...gtmAnswers });
+        const body = (whatsapp ? result.booked.whatsapp : result.booked.email).replace("{when}", whenLabel(reply.starts_at, locale));
+        return finish(result.booked.heading, body);
+      }
+      // Anything else (the app couldn't book it, an error on its side): the
+      // lead is saved, so never say booked, and the team messages them.
+      noCall();
+    } catch {
+      // No answer at all (offline, a timeout): let them try the same time again.
+      if (slotError && form) {
+        slotError.textContent = form.dataset.failed ?? "";
+        slotError.classList.remove("hidden");
+      }
+      again();
     }
   });
 </script>

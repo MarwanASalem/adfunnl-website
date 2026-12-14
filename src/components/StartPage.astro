@@ -41,6 +41,11 @@ export interface Copy {
     heading: string;
     /** Under the button: the call and the trial cost nothing. */
     reassure: string;
+    /** The first question, and the gate: under 3 clients goes to sign up
+     *  instead of booking a call (CLIENT_COUNTS, SELF_SERVE). */
+    clients: string;
+    clientLabels: Record<string, string>;
+    selfServe: { heading: string; body: string; button: string };
     role: string;
     /** Keyed by the value the app stores (Lead::ROLES). */
     roles: Record<"team_lead" | "agency_owner" | "brand_owner" | "media_buyer" | "other", string>;
@@ -67,6 +72,12 @@ interface Props {
 const { copy, locale } = Astro.props;
 const ROLE_ORDER = ["team_lead", "agency_owner", "brand_owner", "media_buyer", "other"] as const;
 const PLATFORM_COUNTS = ["1", "2", "3", "4+"];
+// How many clients they manage. Fewer than 3 is set up without a call: the
+// form gives way to a Start free link (Hussein, 14 December 2026). The app
+// does not store this answer yet; it only reaches GTM.
+const CLIENT_COUNTS = ["1", "2", "3-9", "10+"];
+const SELF_SERVE = ["1", "2"];
+const APP_URL = "https://app.adfunnl.com";
 const PLAN_KEYS: PlanKey[] = ["free", "solo", "growth", "agency"];
 const fmt = (n: number) => n.toLocaleString("en-US");
 const API = "https://api.adfunnl.com/api/v1/public/leads";
@@ -173,6 +184,26 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           <h2 class="font-display text-xl font-bold tracking-tight text-[#1e1b4b]">{copy.form.heading}</h2>
 
           <fieldset>
+            <legend class={label}>{copy.form.clients}</legend>
+            <div class="mt-2 grid grid-cols-4 gap-2.5" dir="ltr">
+              {CLIENT_COUNTS.map((n) => (
+                <label class={`${choice} justify-center px-1 py-2.5 text-center text-[15px] font-semibold`}>
+                  <input type="radio" name="clients_count" value={n} required data-self-serve={SELF_SERVE.includes(n) ? "1" : undefined} class="sr-only" />
+                  <bdi>{copy.form.clientLabels[n] ?? n}</bdi>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <!-- Fewer than 3 clients: no call, straight to sign up -->
+          <div id="lead-self" class="hidden rounded-2xl border border-brand-100 bg-white/80 p-5 text-center" aria-live="polite">
+            <p class="font-display text-lg font-bold text-[#1e1b4b]">{copy.form.selfServe.heading}</p>
+            <p class="mt-2 text-sm leading-relaxed text-zinc-500">{copy.form.selfServe.body}</p>
+            <a href={`${APP_URL}/signup`} id="lead-self-link" class="mt-4 inline-block w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700">{copy.form.selfServe.button}</a>
+          </div>
+
+          <div id="lead-rest" class="space-y-5">
+          <fieldset>
             <legend class={label}>{copy.form.role}</legend>
             <div class="mt-2 grid grid-cols-2 gap-2.5">
               {ROLE_ORDER.map((r) => (
@@ -228,6 +259,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           <p id="lead-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
           <button type="submit" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:opacity-60">{copy.form.submit}</button>
           <p class="-mt-2 text-center text-sm text-zinc-500">{copy.form.reassure}</p>
+          </div>
         </form>
 
         <div id="lead-done" class="hidden py-10 text-center" role="status">
@@ -542,6 +574,17 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
     if (isOther) roleOther?.focus();
   }));
 
+  // The clients gate: 1 or 2 clients hides the rest of the form and shows
+  // the Start free link instead.
+  const rest = document.getElementById("lead-rest");
+  const selfServe = document.getElementById("lead-self");
+  form?.querySelectorAll<HTMLInputElement>("input[name=clients_count]").forEach((radio) => radio.addEventListener("change", () => {
+    const small = radio.dataset.selfServe === "1";
+    rest?.classList.toggle("hidden", small);
+    selfServe?.classList.toggle("hidden", !small);
+    if (small) (window.dataLayer ??= []).push({ event: "web_lead_self_serve", site_section: "web", clients_count: radio.value });
+  }));
+
   const phoneInput = form?.querySelector("input[name=phone]") as HTMLInputElement | null;
   phoneInput?.addEventListener("input", () => phoneInput.setCustomValidity(""));
 
@@ -553,6 +596,8 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       phoneInput.setCustomValidity(form.dataset.phoneInvalid ?? "");
     }
     if (!form.reportValidity()) return;
+    const clientsCount = String(data.get("clients_count") ?? "");
+    if (["1", "2"].includes(clientsCount)) return;
     const button = form.querySelector("button[type=submit]") as HTMLButtonElement;
     const label = button.textContent;
     button.disabled = true;
@@ -571,6 +616,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           role,
           role_other: role === "other" ? data.get("role_other") : undefined,
           platforms_count: platformsCount,
+          clients_count: clientsCount,
           website: data.get("website"),
           // Also the older brand / agency split, so the app accepts the lead
           // even before it knows the role field.
@@ -586,7 +632,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       // For the ad pixels in GTM: a lead and its answers, never the person's details.
       (window.dataLayer ??= []).push({
         event: "web_lead_submit", site_section: "web",
-        client_type: role === "brand_owner" ? "brand" : "agency", lead_role: role, platforms_count: platformsCount,
+        client_type: role === "brand_owner" ? "brand" : "agency", lead_role: role, platforms_count: platformsCount, clients_count: clientsCount,
       });
     } catch (err) {
       const kind = err instanceof Error ? err.message : "failed";

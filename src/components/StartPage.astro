@@ -14,13 +14,18 @@ import UseCases from "./UseCases.astro";
 
 export interface Copy {
   hero: {
-    pill: string; heading: string; accent: string; points: string[]; works: string; alsoConnects: string; andMore: string;
+    heading: string; accent: string;
+    /** The line under the heading: the offer, a free setup call. */
+    sub: string;
+    points: string[]; works: string; alsoConnects: string; andMore: string;
     /** The slogan's three words, floated as tags around the hero. */
     tags: [string, string, string];
     /** Labels on the floating demo cards. */
     demo: { blended: string; spend: string; revenue: string; byPlatform: string };
   };
   film: { heading: string; body: string; src: string; poster: string; label: string; soundOn: string; soundOff: string };
+  /** Real clients' voice notes, in the order of REVIEW_VIDEOS. */
+  reviews: { heading: string; body: string; play: string; items: { name: string; role: string; label: string }[] };
   flowHeading: string;
   closing: { heading: string; body: string; button: string };
   form: {
@@ -57,6 +62,12 @@ const PLATFORMS = ["meta", "tiktok", "snapchat", "google_ads"] as const;
 // The other sources, small and overlapping, so the four ad platforms do not
 // read as the whole list (the same row as the app's sign-up screen).
 const MORE_SOURCES = ["shopify", "salla", "zid", "google_analytics", "google_sheets"] as const;
+// Two clients' voice notes, animated by the team (vertical, with sound).
+// Real clients, supplied by Hussein: never add one that is not.
+const REVIEW_VIDEOS = [
+  { src: "/video/reviews/review-1.mp4", poster: "/video/reviews/review-1-poster.jpg" },
+  { src: "/video/reviews/review-2.mp4", poster: "/video/reviews/review-2-poster.jpg" },
+];
 // The hero's per-platform card: the homepage AI dashboard's demo figures.
 const DEMO_ROAS = [
   { key: "meta", roas: "5.79x", w: 67 },
@@ -82,13 +93,10 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
     <span class="sh-tag sh-float -end-20 bottom-[6%] hidden xl:inline-flex" style="--r:-9deg;--fd:6.5s" aria-hidden="true">{copy.hero.tags[2]}</span>
 
     <div class="lg:pt-6">
-      <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] font-semibold text-brand-100 shadow-sm backdrop-blur">
-        <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-300 opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-brand-300"></span></span>
-        {copy.hero.pill}
-      </span>
-      <h1 class="mt-5 font-display text-[2.5rem] font-bold leading-[1.05] tracking-tight text-white sm:text-[3.4rem]">
+      <h1 class="font-display text-[2.5rem] font-bold leading-[1.05] tracking-tight text-white sm:text-[3.4rem]">
         {copy.hero.heading} <em class="bg-[linear-gradient(100deg,#cfc6f6,#8b73e6)] bg-clip-text text-transparent">{copy.hero.accent}</em>
       </h1>
+      <p class="mt-5 max-w-xl text-lg text-white/80">{copy.hero.sub}</p>
       <ul class="mt-8 space-y-3">
         {copy.hero.points.map((p) => (
           <li class="flex items-start gap-3 text-[15px] text-white/75">
@@ -264,6 +272,39 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   </div>
 </section>
 
+<!-- ============================ REVIEWS ============================ -->
+<section class="overflow-hidden bg-[#f6f4fe] px-6 pb-16 sm:pb-24">
+  <div class="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-[1fr_auto] md:gap-14">
+    <div class="text-center md:text-start">
+      <h2 class="font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{copy.reviews.heading}</h2>
+      <p class="mx-auto mt-4 max-w-md text-lg leading-relaxed text-zinc-500 md:mx-0">{copy.reviews.body}</p>
+    </div>
+    <div class="rv-row m-snap grid grid-cols-2 gap-5 sm:gap-6">
+      {REVIEW_VIDEOS.map((v, i) => (
+        <figure class="rv rounded-[1.6rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-2.5 shadow-[0_18px_34px_-20px_rgba(43,29,97,.28)] ring-1 ring-[rgba(87,56,201,.06)] md:w-[15.5rem]">
+          <div class="relative overflow-hidden rounded-[1.2rem] bg-ink">
+            <video class="rv-video block aspect-[9/16] h-auto w-full bg-ink object-cover" src={v.src} poster={v.poster} preload="none" playsinline aria-label={copy.reviews.items[i].label}></video>
+            <button type="button" class="rv-play group absolute inset-0 flex items-center justify-center bg-[linear-gradient(180deg,transparent_55%,rgba(11,7,38,.45))] transition hover:bg-black/10" aria-label={`${copy.reviews.play}: ${copy.reviews.items[i].name}`}>
+              <span class="flex h-16 w-16 items-center justify-center rounded-full border border-white/50 bg-white/85 text-brand-600 shadow-[0_14px_30px_-10px_rgba(0,0,0,.55)] backdrop-blur transition group-hover:scale-105">
+                <svg class="ms-1 h-6 w-6" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" /></svg>
+              </span>
+            </button>
+          </div>
+          <figcaption class="flex items-center gap-2.5 px-1.5 pb-1 pt-3">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><path d="M12 17v4" /></svg>
+            </span>
+            <span class="min-w-0">
+              <span class="block truncate text-[14px] font-bold text-[#1e1b4b]">{copy.reviews.items[i].name}</span>
+              <span class="block truncate text-[12px] text-zinc-500">{copy.reviews.items[i].role}</span>
+            </span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+</section>
+
 <UseCases locale={locale} sectionId="use-cases" />
 
 <!-- The ribbons are the seam into the dark section, as on the homepage -->
@@ -285,6 +326,9 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   /* The ribbons' top layer is white, so the section above them is white too
      here (it is grey on the homepage, where something else sits above). */
   #use-cases { background: #fff; border-bottom-width: 0; }
+
+  /* Review clips are tall: on phones show less than a full width each. */
+  @media (max-width: 767.98px) { .rv-row.m-snap > * { flex-basis: 62%; } }
 
   /* ── The hero stage ── */
   .sh-curtain {
@@ -339,6 +383,21 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   const form = document.getElementById("lead-form") as HTMLFormElement | null;
   const done = document.getElementById("lead-done");
   const errorBox = document.getElementById("lead-error");
+
+  // ── Reviews: the play button starts one clip with sound and its controls;
+  //    starting one pauses the other ──
+  const reviewVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".rv-video"));
+  document.querySelectorAll<HTMLButtonElement>(".rv-play").forEach((btn, i) => {
+    btn.addEventListener("click", () => {
+      const v = reviewVideos[i];
+      v.controls = true;
+      btn.remove();
+      v.play();
+    });
+  });
+  reviewVideos.forEach((v) => v.addEventListener("play", () => {
+    reviewVideos.forEach((o) => { if (o !== v) o.pause(); });
+  }));
 
   // ── The film: muted on a loop, the button restarts it with sound ──
   const film = document.getElementById("start-film") as HTMLVideoElement | null;

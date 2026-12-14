@@ -22,7 +22,8 @@ Every event also carries `site_section` and `locale` (`en` or `ar`).
 | `web_signup_click` | Click on any link to `app.adfunnl.com/signup` (every `Start free`) | `cta_text`, `cta_location`, `link_url`, `plan` (solo, growth, agency or none) |
 | `web_signin_click` | Click on `Sign in` | `cta_text`, `cta_location`, `link_url` |
 | `web_lead_submit` | The ads landing page form (`/start`) sent successfully. Use it as the Meta and TikTok Lead conversion in GTM | `client_type` (brand or agency). Never the person's details |
-| `web_meeting_booked` | The `/start` form booked a call slot (sent right after `web_lead_submit`; never on a retry that books nothing) | `client_type`, `lead_role`, `platforms_count`. Never the person's details or the call time |
+| `web_lead_self_serve` | On `/start`, the visitor answered 1 or 2 clients: the form gives way to the Start free link, and no call is booked | `clients_count` |
+| `web_meeting_booked` | The `/start` form booked a call slot (sent right after `web_lead_submit`; never on a retry that books nothing) | `client_type`, `lead_role`, `platforms_count`, `clients_count`. Never the person's details or the call time |
 | `web_app_link_click` | Click on any other app link | `cta_text`, `cta_location`, `link_url` |
 | `web_outbound_click` | Click on a link to another site | `cta_text`, `cta_location`, `link_url`, `link_domain` |
 | `web_language_switch` | Click on the EN / ع switch | `from_locale`, `to_locale` |

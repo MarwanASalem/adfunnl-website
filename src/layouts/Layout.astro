@@ -32,6 +32,9 @@ interface Props {
       Google Tag Manager, ad pixels, site events or first-visit tracking, and
       no referrer sent onwards, so the address never reaches a third party. */
   untracked?: boolean;
+  /** A bare page that starts on white (the /meeting page), so it takes the
+      dark logo. Bare pages default to the light logo, for /start's dark hero. */
+  lightTop?: boolean;
 }
 
 const {
@@ -46,6 +49,7 @@ const {
   crumbTrail,
   bare = false,
   untracked = false,
+  lightTop = false,
 } = Astro.props;
 
 const APP_URL = "https://app.adfunnl.com";
@@ -362,7 +366,7 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
     {bare ? (
     <header class="absolute inset-x-0 top-0 z-50">
       <div class="mx-auto flex max-w-6xl items-center px-6 py-5">
-        <img src="/logo-light.png" alt="AdFunnl" class="h-6 w-auto" />
+        <img src={lightTop ? "/logo.png" : "/logo-light.png"} alt="AdFunnl" class="h-6 w-auto" />
       </div>
     </header>
     ) : (

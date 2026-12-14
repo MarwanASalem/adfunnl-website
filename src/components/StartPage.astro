@@ -11,6 +11,8 @@ import PlatformIcon from "./PlatformIcon.astro";
 import Ribbons from "./Ribbons.astro";
 import DataFlow from "./DataFlow.astro";
 import UseCases from "./UseCases.astro";
+import FaqSection from "./FaqSection.astro";
+import { PLAN_PRICES, type PlanKey } from "../data/plans";
 
 export interface Copy {
   hero: {
@@ -27,6 +29,13 @@ export interface Copy {
   /** Real clients' voice notes, in the order of REVIEW_VIDEOS. */
   reviews: { heading: string; body: string; play: string; items: { name: string; role: string; label: string }[] };
   flowHeading: string;
+  /** Prices come from src/data/plans.ts; the copy only names each plan's
+   *  audience and its main limits, taken from the pricing page. */
+  pricing: {
+    heading: string; body: string; perMonth: string; free: string; button: string;
+    plans: Record<PlanKey, { tagline: string; points: string[] }>;
+  };
+  faq: { heading: string; items: { q: string; a: string }[] };
   closing: { heading: string; body: string; button: string };
   form: {
     heading: string;
@@ -56,6 +65,8 @@ interface Props {
 const { copy, locale } = Astro.props;
 const ROLE_ORDER = ["team_lead", "agency_owner", "brand_owner", "media_buyer", "other"] as const;
 const PLATFORM_COUNTS = ["1", "2", "3", "4+"];
+const PLAN_KEYS: PlanKey[] = ["free", "solo", "growth", "agency"];
+const fmt = (n: number) => n.toLocaleString("en-US");
 const API = "https://api.adfunnl.com/api/v1/public/leads";
 const CODES = ["+971", "+966", "+20", "+965", "+974", "+973", "+968", "+962"];
 const PLATFORMS = ["meta", "tiktok", "snapchat", "google_ads"] as const;
@@ -311,6 +322,52 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 <Ribbons locale={locale} />
 
 <DataFlow locale={locale} dark sectionClass="sf relative overflow-hidden bg-ink px-6 pt-28 pb-16 sm:pt-36 sm:pb-16" sectionId="integrations" heading={copy.flowHeading} />
+
+<!-- ============================ PRICING ============================ -->
+<!-- No button per plan: the page's one action is the form. A swipeable row
+     on phones, four columns from md up. Agency is the dark card, since the
+     ads are aimed at agency owners. -->
+<section class="overflow-hidden bg-[#f6f4fe] px-6 py-16 sm:py-24">
+  <div class="mx-auto max-w-6xl">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{copy.pricing.heading}</h2>
+      <p class="mt-4 text-lg leading-relaxed text-zinc-500">{copy.pricing.body}</p>
+    </div>
+    <div class="-mx-6 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4">
+      {PLAN_KEYS.map((key) => {
+        const p = PLAN_PRICES[key];
+        const dark = key === "agency";
+        const main = p.usd === 0 ? copy.pricing.free : locale === "ar" ? `EGP ${fmt(p.egp)}` : `$${p.usd}`;
+        const other = p.usd === 0 ? "" : locale === "ar" ? `$${p.usd}` : `EGP ${fmt(p.egp)}`;
+        return (
+          <div class:list={["w-[78%] shrink-0 snap-center rounded-3xl p-6 ring-1 md:w-auto", dark ? "bg-[#0b0726] text-white ring-white/10 shadow-[0_24px_60px_-28px_rgba(43,29,97,.7)]" : "bg-white/80 text-zinc-900 ring-brand-100 shadow-[0_18px_40px_-30px_rgba(43,29,97,.45)] backdrop-blur"]}>
+            <p class:list={["font-display text-lg font-bold", dark ? "text-white" : "text-[#1e1b4b]"]}>{p.name}</p>
+            <p class:list={["mt-1 min-h-[2.5rem] text-sm leading-snug", dark ? "text-white/60" : "text-zinc-500"]}>{copy.pricing.plans[key].tagline}</p>
+            <p class="mt-4 flex items-baseline gap-1.5">
+              <span class="font-display text-3xl font-bold tabular-nums lining-nums" dir="ltr">{main}</span>
+              {p.usd !== 0 && <span class:list={["text-sm font-medium", dark ? "text-white/50" : "text-zinc-400"]}>{copy.pricing.perMonth}</span>}
+            </p>
+            <p class:list={["mt-1 h-5 text-xs tabular-nums", dark ? "text-white/50" : "text-zinc-400"]} dir="ltr">{other}</p>
+            <ul class="mt-5 space-y-2.5">
+              {copy.pricing.plans[key].points.map((pt) => (
+                <li class:list={["flex items-start gap-2.5 text-[14px]", dark ? "text-white/80" : "text-zinc-600"]}>
+                  <svg viewBox="0 0 12 12" class:list={["mt-1 h-3 w-3 shrink-0", dark ? "text-brand-300" : "text-brand-600"]} aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  {pt}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+    <div class="mt-10 text-center">
+      <a href="#form" class="inline-block rounded-xl bg-brand-600 px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700">{copy.pricing.button}</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ FAQ ============================ -->
+<FaqSection heading={copy.faq.heading} items={copy.faq.items} />
 
 <!-- ============================ CLOSING ============================ -->
 <section class="relative overflow-hidden bg-white px-6 py-20 sm:py-28">

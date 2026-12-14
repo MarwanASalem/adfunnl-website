@@ -77,7 +77,7 @@ export function whenLabel(iso: string, locale: Locale): string {
 }
 
 // ── The picker: day chips, then that day's times ─────────────────────────
-// Markup it expects inside `root` (both pages render it the same way):
+// Used by the /meeting page's reschedule view. Markup it expects inside `root`:
 //   [data-slot-days]   where the day chips go
 //   [data-slot-times]  where the time chips go
 //   [data-slot-zone]   "Times in {zone}", with {zone} filled in here
@@ -177,7 +177,7 @@ export function createSlotPicker(root: HTMLElement, locale: Locale, onChange: (s
 //   [data-cal-body]                  the weeks (a <tbody>)
 //   [data-slot-times]                where the time buttons go
 //   [data-slot-zone]                 "Times in {zone}", with {zone} filled in here
-// and on `root` itself: data-prev, data-next, data-today (labels).
+// and on `root` itself: data-today, the word read out after today's date.
 //
 // Weeks start on Sunday in both languages. Only days with at least one free
 // time can be pressed; the others are aria-disabled and out of the Tab order.
@@ -207,6 +207,8 @@ export interface SlotCalendar {
   setSlots(slots: string[]): void;
   /** The picked slot's ISO start time, or null. */
   selected(): string | null;
+  /** Focus the picked day, or the first day with a time. */
+  focusDay(): void;
 }
 
 export function createSlotCalendar(root: HTMLElement, locale: Locale, onChange: (slot: string | null) => void): SlotCalendar {
@@ -350,13 +352,23 @@ export function createSlotCalendar(root: HTMLElement, locale: Locale, onChange: 
         const key = localKey(new Date(iso));
         byDay.set(key, [...(byDay.get(key) ?? []), iso]);
       });
-      if (!day || !byDay.has(day)) day = byDay.keys().next().value ?? null;
-      if (slot && !slots.includes(slot)) slot = null;
       const now = new Date();
       const windowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
       const last = slots.length ? new Date(slots[slots.length - 1]) : now;
       minView = monthIndex(now);
       maxView = Math.max(monthIndex(windowEnd), monthIndex(last));
+      // A day the arrows can reach: one before this month (a time zone edge)
+      // would be picked but out of sight.
+      const reachable = (key: string) => {
+        const [y, m] = key.split("-").map(Number);
+        return y * 12 + (m - 1) >= minView;
+      };
+      if (!day || !byDay.has(day) || !reachable(day)) {
+        const keys = [...byDay.keys()];
+        day = keys.find(reachable) ?? keys[0] ?? null;
+        slot = null;
+      }
+      if (slot && !slots.includes(slot)) slot = null;
       if (day) {
         const [y, m] = day.split("-").map(Number);
         view = y * 12 + (m - 1);
@@ -367,5 +379,9 @@ export function createSlotCalendar(root: HTMLElement, locale: Locale, onChange: 
       onChange(slot);
     },
     selected: () => slot,
+    focusDay() {
+      const days = [...bodyEl.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")];
+      (days.find((b) => b.getAttribute("aria-pressed") === "true") ?? days[0])?.focus();
+    },
   };
 }

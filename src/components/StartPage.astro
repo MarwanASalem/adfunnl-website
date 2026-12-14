@@ -66,6 +66,8 @@ export interface Copy {
   slot: {
     /** Has {name}, the first word of the name they gave. */
     heading: string;
+    /** The same heading when the name gives no first word. */
+    headingPlain: string;
     /** Under the heading: how long the call is, and what to do. */
     sub: string;
     /** Has {zone}, the visitor's city from their browser's time zone. */
@@ -335,7 +337,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
         <!-- Step two, once the details are saved: the call time in a calendar.
              Days with a free time can be pressed; the picked day's times sit
              beside the calendar on wide screens and under it on phones. -->
-        <div id="lead-slot" class="hidden" data-heading={copy.slot.heading} data-prev={copy.slot.prev} data-next={copy.slot.next} data-today={copy.slot.today}>
+        <div id="lead-slot" class="hidden" data-heading={copy.slot.heading} data-heading-plain={copy.slot.headingPlain} data-today={copy.slot.today}>
           <h2 id="slot-heading" tabindex="-1" class="font-display text-xl font-bold tracking-tight text-[#1e1b4b] outline-none"></h2>
           <p class="mt-1.5 text-sm text-zinc-500">{copy.slot.sub}</p>
           <p data-slot-loading class="mt-5 text-sm text-zinc-400" role="status">{copy.slot.loading}</p>
@@ -366,7 +368,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
             <p data-slot-note-whatsapp class="mt-4 hidden text-xs text-zinc-500">{copy.slot.whatsapp}</p>
             <p data-slot-note-email class="mt-4 hidden text-xs text-zinc-500">{copy.slot.email}</p>
             <p id="slot-error" class="mt-4 hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
-            <button type="button" id="slot-confirm" disabled aria-describedby="slot-pick" class="mt-4 w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60">{copy.slot.confirm}</button>
+            <button type="button" id="slot-confirm" aria-disabled="true" aria-describedby="slot-pick" class="mt-4 w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 aria-disabled:hover:bg-brand-600">{copy.slot.confirm}</button>
             <p id="slot-pick" class="mt-2 text-center text-xs text-zinc-400">{copy.slot.pick}</p>
           </div>
         </div>
@@ -375,7 +377,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[linear-gradient(160deg,#ffffff,#ece7fd_55%,#a796ef)] shadow-[0_12px_24px_-12px_rgba(43,29,97,.55)] ring-1 ring-white">
             <svg viewBox="0 0 12 12" class="h-6 w-6 text-brand-700" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </span>
-          <h2 data-done-heading class="mt-5 font-display text-2xl font-bold text-zinc-950">{copy.done.heading}</h2>
+          <h2 data-done-heading tabindex="-1" class="outline-none mt-5 font-display text-2xl font-bold text-zinc-950">{copy.done.heading}</h2>
           <p data-done-body class="mt-3 text-zinc-500">{copy.done.body}</p>
         </div>
       </div>
@@ -695,6 +697,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
     rest?.classList.toggle("hidden", small);
     selfServe?.classList.toggle("hidden", !small);
     if (small) (window.dataLayer ??= []).push({ event: "web_lead_self_serve", site_section: "web", clients_count: radio.value });
+    else prefetchSlots(); // only for those who will reach the calendar
   }));
 
   const phoneInput = form?.querySelector("input[name=phone]") as HTMLInputElement | null;
@@ -774,8 +777,9 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   let leadPushed = false;
   let confirming = false;
 
-  // The slots are fetched on page load, so the calendar is usually ready the
-  // moment step two opens; an answer older than two minutes is fetched again.
+  // The slots are fetched once they pick 3 or more clients (never for the
+  // Start free path), so the calendar is usually ready the moment step two
+  // opens; an answer older than two minutes is fetched again.
   const SLOTS_FRESH_MS = 2 * 60 * 1000;
   let slotsAt = 0;
   const loadSlots = (): Promise<SlotsReply | null> =>
@@ -783,7 +787,10 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       if (reply) { whatsapp = reply.whatsapp; slotsAt = Date.now(); }
       return reply;
     }).catch(() => null);
-  let slotsPromise: Promise<SlotsReply | null> | null = form ? loadSlots() : null;
+  let slotsPromise: Promise<SlotsReply | null> | null = null;
+  function prefetchSlots() {
+    slotsPromise ??= loadSlots();
+  }
 
   const post = (body: object) => fetch(`${API_BASE}/leads`, {
     method: "POST",
@@ -806,6 +813,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
     slotStep?.classList.add("hidden");
     done?.classList.remove("hidden");
     done?.scrollIntoView({ block: "nearest" });
+    (headingEl as HTMLElement | null | undefined)?.focus({ preventScroll: true });
   }
   const noCall = () => result && finish(result.done.heading, result.done.body);
   const noSlots = () => result && finish(result.done.heading, result.fallback);
@@ -814,7 +822,8 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   function syncConfirm() {
     if (!confirmButton || confirming) return;
     const picked = !!calendar?.selected();
-    confirmButton.disabled = !picked;
+    // aria-disabled, not disabled, so focus stays on the button meanwhile.
+    confirmButton.setAttribute("aria-disabled", String(!picked));
     pickHint?.classList.toggle("hidden", picked);
   }
 
@@ -830,16 +839,24 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 
   async function openSlotStep(firstName: string) {
     if (!form || !slotStep || !slotHeading) return;
-    slotHeading.textContent = (slotStep.dataset.heading ?? "").replace("{name}", firstName);
+    slotHeading.textContent = firstName
+      ? (slotStep.dataset.heading ?? "").replace("{name}", () => firstName)
+      : slotStep.dataset.headingPlain ?? "";
     form.classList.add("hidden");
     slotStep.classList.remove("hidden");
     slotHeading.focus();
     document.getElementById("form")?.scrollIntoView({ block: "nearest" });
-    let reply = await (slotsPromise ?? loadSlots());
-    if (!reply || Date.now() - slotsAt > SLOTS_FRESH_MS) reply = (await loadSlots()) ?? reply;
-    const slots = validSlots(reply?.slots);
-    if (slots.length === 0) return noSlots();
-    showCalendar(slots);
+    // Never left on "Loading times": anything that goes wrong here ends on
+    // the no-times message (the lead is saved).
+    try {
+      let reply = await (slotsPromise ?? loadSlots());
+      if (!reply || Date.now() - slotsAt > SLOTS_FRESH_MS) reply = (await loadSlots()) ?? reply;
+      const slots = validSlots(reply?.slots);
+      if (slots.length === 0) return noSlots();
+      showCalendar(slots);
+    } catch {
+      noSlots();
+    }
   }
 
   // ── Step one: the details ──
@@ -913,10 +930,12 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   // ── Step two: book the picked time with the token ──
   confirmButton?.addEventListener("click", async () => {
     const slot = calendar?.selected();
-    if (!result || !slot || !bookingToken || confirming) return;
+    // No token means it expired and the details resend failed: the click
+    // sends the details again with the time, so the button never does nothing.
+    if (!result || !slot || (!bookingToken && !savedDetails) || confirming) return;
     const label = confirmButton.textContent;
     confirming = true;
-    confirmButton.disabled = true;
+    confirmButton.setAttribute("aria-disabled", "true");
     confirmButton.textContent = form?.dataset.sending ?? label;
     slotError?.classList.add("hidden");
     const booking = { slot_starts_at: slot, time_zone: browserZone() };
@@ -926,7 +945,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       syncConfirm();
     };
     try {
-      let res = await post({ booking_token: bookingToken, ...booking });
+      let res = await post(bookingToken ? { booking_token: bookingToken, ...booking } : { ...savedDetails, ...booking });
       let reply = await res.json().catch(() => ({}));
       // The token lasts an hour: past that, the details go again with the
       // time, and the app books for the same lead.
@@ -947,7 +966,10 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           slotError.textContent = result.taken;
           slotError.classList.remove("hidden");
         }
-        return again();
+        again();
+        // The picked time may be gone: put focus back in the calendar.
+        if (!calendar?.selected()) calendar?.focusDay();
+        return;
       }
       if (typeof reply?.booking_token === "string") bookingToken = reply.booking_token;
       if (reply?.already_booked) return alreadyBooked();

@@ -91,8 +91,6 @@ export interface Copy {
   };
   /** No call booked: no times were offered, or the app couldn't book one. */
   done: { heading: string; body: string };
-  /** {when} is the call's day and time in their zone. */
-  booked: { heading: string; whatsapp: string; email: string };
   alreadyBooked: { heading: string; whatsapp: string; email: string };
   error: string;
   phoneInvalid: string;
@@ -231,7 +229,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       <div class="pointer-events-none absolute -inset-6 -z-10 rounded-[2.6rem] bg-[radial-gradient(ellipse_at_center,rgba(139,115,230,.45),transparent_70%)] blur-2xl" aria-hidden="true"></div>
       <div class="rounded-[2.1rem] border border-white/20 bg-white/10 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,.3)] backdrop-blur-md sm:p-2">
       <div class="rounded-[1.7rem] border border-white bg-[linear-gradient(165deg,#ffffff,#f7f5fe_55%,#eae5fc)] p-6 shadow-[0_30px_60px_-30px_rgba(0,0,0,.6)] sm:p-8">
-        <form id="lead-form" class="space-y-5" novalidate data-locale={locale} data-result={JSON.stringify({ done: copy.done, booked: copy.booked, alreadyBooked: copy.alreadyBooked, taken: copy.slot.taken, fallback: copy.slot.fallback })} data-error={copy.error} data-phone-invalid={copy.phoneInvalid} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
+        <form id="lead-form" class="space-y-5" novalidate data-locale={locale} data-result={JSON.stringify({ done: copy.done, alreadyBooked: copy.alreadyBooked, taken: copy.slot.taken, fallback: copy.slot.fallback })} data-error={copy.error} data-phone-invalid={copy.phoneInvalid} data-too-many={copy.tooMany} data-failed={copy.failed} data-sending={copy.form.sending}>
           <h2 class="font-display text-xl font-bold tracking-tight text-[#1e1b4b]">{copy.form.heading}</h2>
 
           <fieldset>
@@ -593,7 +591,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 </style>
 
 <script>
-  import { API_BASE, browserZone, createSlotCalendar, fetchSlots, validSlots, whenLabel, type Locale, type SlotCalendar, type SlotsReply } from "../scripts/booking";
+  import { API_BASE, browserZone, createSlotCalendar, fetchSlots, validSlots, type Locale, type SlotCalendar, type SlotsReply } from "../scripts/booking";
 
   const form = document.getElementById("lead-form") as HTMLFormElement | null;
   const done = document.getElementById("lead-done");
@@ -758,7 +756,6 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
   // anything that goes wrong in step two ends on "we'll message you".
   type Result = {
     done: { heading: string; body: string };
-    booked: { heading: string; whatsapp: string; email: string };
     alreadyBooked: { heading: string; whatsapp: string; email: string };
     taken: string;
     fallback: string;
@@ -976,9 +973,23 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
       if (typeof reply?.booking_token === "string") bookingToken = reply.booking_token;
       if (reply?.already_booked) return alreadyBooked();
       if (res.ok && reply?.booked === true && typeof reply.starts_at === "string") {
-        (window.dataLayer ??= []).push({ event: "web_meeting_booked", ...gtmAnswers });
-        const body = (whatsapp ? result.booked.whatsapp : result.booked.email).replace("{when}", whenLabel(reply.starts_at, locale));
-        return finish(result.booked.heading, body);
+        // Booked: on to /start/booked, its own address so the ads can count
+        // it. The time travels in sessionStorage, never in the address. The
+        // event goes first; the move waits for GTM to send it, at most a moment.
+        try {
+          sessionStorage.setItem("adfunnl_booked", JSON.stringify({ starts_at: reply.starts_at, whatsapp }));
+        } catch {
+          // No storage: the booked page says the time is in the invite.
+        }
+        let moved = false;
+        const go = () => {
+          if (moved) return;
+          moved = true;
+          window.location.assign(locale === "ar" ? "/ar/start/booked" : "/start/booked");
+        };
+        (window.dataLayer ??= []).push({ event: "web_meeting_booked", ...gtmAnswers, eventCallback: go, eventTimeout: 1500 });
+        setTimeout(go, 1500);
+        return;
       }
       // Anything else (the app couldn't book it, an error on its side): the
       // lead is saved, so never say booked, and the team messages them.

@@ -21,9 +21,11 @@ import type { Copy } from "../components/StartPage.astro";
 //     in step with Lead::ROLES and Lead::PLATFORM_COUNTS in the app.
 //   - The call time step promises a WhatsApp confirmation only when the app
 //     says it sends one (the slots reply's `whatsapp`); otherwise email.
-//   - Hussein owns this copy. The call booking strings (slot, booked,
+//   - Hussein owns this copy. The call booking strings (slot,
 //     alreadyBooked, form.submit, the booking FAQ answer, and the /meeting
 //     page) are a first version for him to revise.
+//   - A booked call moves the visitor to /start/booked (its copy is in
+//     src/pages/start/booked.astro), so the ads can count it by address.
 
 const copy: Copy = {
   hero: {
@@ -174,11 +176,6 @@ const copy: Copy = {
   done: {
     heading: "Thanks, we have your details",
     body: "A person from our team will message you on WhatsApp to book your setup call.",
-  },
-  booked: {
-    heading: "Your call is booked",
-    whatsapp: "{when}. Check WhatsApp and your email for the invite.",
-    email: "{when}. Check your email for the invite.",
   },
   alreadyBooked: {
     heading: "You already have a call booked",

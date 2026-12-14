@@ -1,0 +1,129 @@
+---
+// The page a visitor lands on once /start has booked their call
+// (/start/booked and /ar/start/booked). It has its own address so the ads
+// can count a booking as a page visit (a Meta custom conversion on "URL
+// contains /start/booked"), on top of the web_meeting_booked event.
+//
+// /start sends people here only after the app says the call is booked. It
+// leaves the call's time in sessionStorage ("adfunnl_booked": starts_at and
+// whether WhatsApp confirms), never in the address. Opened any other way
+// (a reload in a new tab, a shared link), the page shows the same thanks
+// without the time.
+//
+// The background is /start's hero stage, so the visitor stays in the same
+// place. No menu, no footer links, noindex, like /start.
+
+export interface BookedCopy {
+  heading: string;
+  /** With the call's time: {when} is filled in, in the visitor's time zone. */
+  whatsapp: string;
+  email: string;
+  /** Without the time (the page opened on its own). */
+  noTime: string;
+  before: { heading: string; points: string[] };
+  change: string;
+  tags: [string, string, string];
+}
+
+interface Props {
+  copy: BookedCopy;
+  locale: "en" | "ar";
+}
+
+const { copy, locale } = Astro.props;
+---
+
+<section class="bk relative isolate flex min-h-[100svh] items-center overflow-hidden bg-[#0b0726] px-6 pt-28 pb-20">
+  <div class="bk-curtain pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+
+  <div class="relative mx-auto w-full max-w-xl">
+    <span class="bk-tag bk-float -start-40 top-[12%] hidden xl:inline-flex" style="--r:-14deg;--fd:7s" aria-hidden="true">{copy.tags[0]}</span>
+    <span class="bk-tag bk-float -end-40 top-[40%] hidden xl:inline-flex" style="--r:12deg;--fd:8s" aria-hidden="true">{copy.tags[1]}</span>
+    <span class="bk-tag bk-float -start-28 bottom-[4%] hidden xl:inline-flex" style="--r:-9deg;--fd:6.5s" aria-hidden="true">{copy.tags[2]}</span>
+
+    <div class="rounded-[2rem] bg-white/95 p-8 text-center shadow-[0_40px_80px_-30px_rgba(0,0,0,.6)] ring-1 ring-white/60 backdrop-blur sm:p-10"
+      id="booked" data-locale={locale} data-whatsapp={copy.whatsapp} data-email={copy.email}>
+      <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[linear-gradient(160deg,#ffffff,#ece7fd_55%,#a796ef)] shadow-[0_12px_24px_-12px_rgba(43,29,97,.55)] ring-1 ring-white">
+        <svg viewBox="0 0 12 12" class="h-7 w-7 text-brand-700" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </span>
+      <h1 class="mt-6 font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{copy.heading}</h1>
+      <p id="booked-body" class="mt-4 text-lg text-zinc-600">{copy.noTime}</p>
+
+      <div class="mt-8 rounded-2xl bg-[#f6f4fe] p-5 text-start ring-1 ring-brand-100">
+        <h2 class="font-display text-base font-bold text-zinc-900">{copy.before.heading}</h2>
+        <ul class="mt-3 space-y-2.5">
+          {copy.before.points.map((p) => (
+            <li class="flex items-start gap-3 text-[15px] text-zinc-600">
+              <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-brand-200">
+                <svg viewBox="0 0 12 12" class="h-2.5 w-2.5 text-brand-700" aria-hidden="true"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </span>
+              {p}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p class="mt-6 text-sm text-zinc-400">{copy.change}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { whenLabel, type Locale } from "../scripts/booking";
+
+  const root = document.getElementById("booked");
+  const body = document.getElementById("booked-body");
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("adfunnl_booked") ?? "null");
+    if (root && body && typeof saved?.starts_at === "string" && !Number.isNaN(Date.parse(saved.starts_at))) {
+      const locale = (root.dataset.locale === "ar" ? "ar" : "en") as Locale;
+      const template = (saved.whatsapp ? root.dataset.whatsapp : root.dataset.email) ?? "";
+      body.textContent = template.replace("{when}", whenLabel(saved.starts_at, locale));
+    }
+  } catch {
+    // No storage (a private window that blocks it): keep the line without the time.
+  }
+</script>
+
+<style>
+  /* /start's hero stage (StartPage.astro .sh-curtain and .sh-tag), kept in
+     step by hand: Astro scopes styles to their component. */
+  .bk-curtain {
+    background:
+      radial-gradient(ellipse 55% 40% at 50% 0%, rgba(139,115,230,.32), transparent 70%),
+      radial-gradient(ellipse 45% 55% at 92% 95%, rgba(101,73,221,.5), transparent 70%),
+      radial-gradient(ellipse 45% 55% at 5% 100%, rgba(87,56,201,.4), transparent 70%),
+      linear-gradient(180deg, #0b0726 0%, #140b40 50%, #22146a 100%);
+  }
+  .bk-curtain::before {
+    content: ""; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg,
+      rgba(255,255,255,0) 0, rgba(207,198,246,.10) 44px, rgba(11,7,38,.35) 47px, rgba(255,255,255,0) 64px);
+    -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, transparent 25%, #000 85%);
+            mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, transparent 25%, #000 85%);
+  }
+  @media (max-width: 767px) {
+    .bk-curtain::before {
+      background: repeating-linear-gradient(90deg,
+        rgba(255,255,255,0) 0, rgba(207,198,246,.09) 30px, rgba(11,7,38,.35) 32px, rgba(255,255,255,0) 44px);
+      -webkit-mask-image: linear-gradient(180deg, #000, transparent 25%, transparent 80%, #000);
+              mask-image: linear-gradient(180deg, #000, transparent 25%, transparent 80%, #000);
+    }
+  }
+  .bk-tag {
+    position: absolute; z-index: 1; align-items: center;
+    border-radius: 999px; padding: .7rem 1.5rem;
+    background: linear-gradient(165deg, #ffffff, #ece7fd);
+    color: #2b1d61; font-weight: 800; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase;
+    box-shadow: 0 18px 34px -16px rgba(0,0,0,.6), inset 0 -2px 0 rgba(87,56,201,.12);
+  }
+  [dir="rtl"] .bk-tag { letter-spacing: 0; }
+  .bk-float { transform: rotate(var(--r, 0deg)); animation: bk-float var(--fd, 7s) ease-in-out infinite; }
+  [dir="rtl"] .bk-float { transform: rotate(calc(var(--r, 0deg) * -1)); }
+  @keyframes bk-float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bk-float { animation: none; }
+  }
+</style>

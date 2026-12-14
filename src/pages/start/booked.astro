@@ -1,0 +1,31 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import BookedPage from "../../components/BookedPage.astro";
+import type { BookedCopy } from "../../components/BookedPage.astro";
+
+// ── The brief ─────────────────────────────────────────────────────────
+//   Who     Someone who just booked a setup call on /start.
+//   Promise Their call is booked, when it is, and how to get ready.
+//   Action  None. The page exists so the ads can count a booking by its
+//           address. No button, noindex, not in the menu.
+
+const copy: BookedCopy = {
+  heading: "Your call is booked",
+  whatsapp: "{when}. Check WhatsApp and your email for the invite.",
+  email: "{when}. Check your email for the invite.",
+  noTime: "The time and the invite are in your email.",
+  before: {
+    heading: "Before the call",
+    points: [
+      "Have the logins for the ad accounts you want to connect, so we connect them together",
+      "Pick one client to start with, and we build their dashboard first",
+    ],
+  },
+  change: "Need a different time? The invite has a link to change it.",
+  tags: ["Connect.", "Analyze.", "Act."],
+};
+---
+
+<Layout title="Your call is booked" seoTitle="Your AdFunnl setup call is booked" description="Your free AdFunnl setup call is booked." noindex bare>
+  <BookedPage copy={copy} locale="en" />
+</Layout>

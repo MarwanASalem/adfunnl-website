@@ -116,6 +116,8 @@ const SELF_SERVE = ["1", "2"];
 const APP_URL = "https://app.adfunnl.com";
 const PLAN_KEYS: PlanKey[] = ["free", "solo", "growth", "agency"];
 const fmt = (n: number) => n.toLocaleString("en-US");
+// The code the picker starts on. Egypt while the ads run there.
+const DEFAULT_CODE = "+20";
 const CODES = ["+971", "+966", "+20", "+965", "+974", "+973", "+968", "+962"];
 // Small, simplified flags for the code picker, drawn here so they show on
 // Windows too (it has no flag emoji). viewBox 30 x 20.
@@ -294,15 +296,15 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
               <div id="code-picker" class="relative shrink-0">
                 <button type="button" id="code-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="code-list" aria-label={copy.form.code}
                   class="flex h-full items-center gap-2 rounded-xl border border-zinc-200 bg-white ps-3 pe-2.5 py-2.5 text-[15px] text-zinc-900 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100">
-                  <span id="code-flag" set:html={flagSvg(GLOBE)} />
-                  <span id="code-text" class="min-w-[2.6rem] text-start tabular-nums text-zinc-400">{copy.form.code}</span>
+                  <span id="code-flag" set:html={flagSvg(FLAGS[DEFAULT_CODE])} />
+                  <span id="code-text" class="min-w-[2.6rem] text-start tabular-nums">{DEFAULT_CODE}</span>
                   <svg viewBox="0 0 20 20" class="h-4 w-4 text-zinc-400" aria-hidden="true"><path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <input name="code" id="code-value" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0" />
+                <input name="code" id="code-value" value={DEFAULT_CODE} required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0" />
                 <ul id="code-list" role="listbox" aria-label={copy.form.code} dir={locale === "ar" ? "rtl" : "ltr"}
                   class="absolute left-0 top-full z-30 mt-1.5 hidden max-h-[23rem] w-64 overflow-auto rounded-xl border border-zinc-200 bg-white p-1 shadow-[0_20px_40px_-16px_rgba(30,27,75,.35)]">
                   {CODES.map((code) => (
-                    <li role="option" tabindex="-1" aria-selected="false" data-code={code}
+                    <li role="option" tabindex="-1" aria-selected={String(code === DEFAULT_CODE)} data-code={code}
                       class="code-opt flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-[14px] text-zinc-700 outline-none hover:bg-brand-50 focus:bg-brand-50 aria-selected:font-semibold aria-selected:text-brand-800">
                       <span class="code-flag" set:html={flagSvg(FLAGS[code])} />
                       <span class="flex-1">{copy.form.countries[code] ?? code}</span>

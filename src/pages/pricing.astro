@@ -31,10 +31,11 @@ const plans: Plan[] = [
     ctaHref: `${APP_URL}/signup`,
     highlights: [
       "1 brand",
-      "3 ad accounts · 2 platforms",
+      "1 ad account on 1 ad platform",
+      "Your store doesn't count as an ad account",
       "3 dashboards",
       "12-hour data refresh",
-      "3 months of history",
+      "1 month of history",
       "Creative calculator",
     ],
   },
@@ -100,10 +101,23 @@ const plans: Plan[] = [
   },
 ];
 
-// Add-ons, monthly. Mirrors PlanConfig::ADDON_PRICING in the app repo.
-// Every paid plan includes the AI assistant and ad control, so extra seats
-// are the one add-on.
-const addons = [
+// Add-ons. Prices mirror PlanConfig::ADDON_PRICING in the app repo, through
+// src/data/plans.ts. Every paid plan includes the AI assistant and ad control,
+// so neither is an add-on. Paid add-ons are bought by card on the app's Plans
+// page and renew with the plan; order attribution is a free beta switched on
+// from the same page.
+const PLANS_URL = `${APP_URL}/plans`;
+type Addon = {
+  name: string;
+  egp?: number;
+  usd?: number;
+  unit?: string;
+  freeLabel?: string;
+  onPlans: string;
+  body: string;
+  cta: string;
+};
+const addons: Addon[] = [
   {
     name: "Extra seat",
     egp: ADDON_PRICES.seat.egp,
@@ -111,10 +125,34 @@ const addons = [
     unit: "/ seat / month",
     onPlans: "For Solo and Growth. Agency includes 10 seats.",
     body: "Adds one more teammate who can sign in and work on your brands. Solo includes 1 seat and Growth includes 3. Need more than 10? Talk to us about Enterprise.",
+    cta: "Add it on the Plans page",
+  },
+  {
+    name: "Hourly sync",
+    egp: ADDON_PRICES.hourly.egp,
+    usd: ADDON_PRICES.hourly.usd,
+    unit: "/ month",
+    onPlans: "For Solo and Growth. Agency already refreshes every hour.",
+    body: "Refreshes your ad and store data every hour instead of every 12 hours on Solo or every 6 hours on Growth, like the Agency plan.",
+    cta: "Add it on the Plans page",
+  },
+  {
+    name: "6-hour sync",
+    egp: ADDON_PRICES.sixHour.egp,
+    usd: ADDON_PRICES.sixHour.usd,
+    unit: "/ month",
+    onPlans: "For Solo. Growth already refreshes every 6 hours.",
+    body: "Refreshes your ad and store data every 6 hours instead of every 12, like the Growth plan. If you add hourly sync later, it replaces this one.",
+    cta: "Add it on the Plans page",
+  },
+  {
+    name: "Order attribution",
+    freeLabel: "Free during the beta",
+    onPlans: "On every plan, Free included.",
+    body: "Matches every Shopify order to the ad, campaign or channel that brought the customer in, so each sale is counted once instead of being claimed by every platform. Shopify stores and websites with Google Tag Manager for now. A workspace owner or admin turns it on.",
+    cta: "Turn it on in the app",
   },
 ];
-
-const addonSubject = (name: string) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`AdFunnl add-on request: ${name}`)}`;
 
 // AI credit top-up packs, for every paid plan.
 const creditPacks = CREDIT_PACKS;
@@ -127,11 +165,11 @@ const groups: { title: string; rows: Row[] }[] = [
     rows: [
       { label: "Team seats",        free: "1",        solo: "1",       growth: "3",       agency: "10" },
       { label: "Brands",            free: "1",       solo: "3",       growth: "10",      agency: "30" },
-      { label: "Ad accounts",       free: "3",        solo: "15",      growth: "50",      agency: "150" },
-      { label: "Ad platforms",      free: "2",        solo: "All",     growth: "All",     agency: "All" },
+      { label: "Ad accounts (stores don't count)", free: "1", solo: "15",   growth: "50",      agency: "150" },
+      { label: "Ad platforms",      free: "1",        solo: "All",     growth: "All",     agency: "All" },
       { label: "Dashboards",        free: "3",        solo: "∞",       growth: "∞",       agency: "∞" },
       { label: "Data refresh",      free: "12h",      solo: "12h",     growth: "6h",      agency: "Hourly" },
-      { label: "History retained",  free: "3 months", solo: "1 year",  growth: "3 years", agency: "5 years" },
+      { label: "History retained",  free: "1 month",  solo: "1 year",  growth: "3 years", agency: "5 years" },
     ],
   },
   {
@@ -193,11 +231,15 @@ const faqs = [
   },
   {
     q: "How do I add a teammate?",
-    a: "Each plan includes seats: 1 on Free and Solo, 3 on Growth and 10 on Agency. On Solo and Growth you can add more with the Extra seat add-on at EGP 490 a month per seat. Beyond 10 seats, talk to us about Enterprise.",
+    a: "Each plan includes seats: 1 on Free and Solo, 3 on Growth and 10 on Agency. On Solo and Growth you can add more with the Extra seat add-on at EGP 490 a month per seat, paid by card on the Plans page. Beyond 10 seats, talk to us about Enterprise.",
+  },
+  {
+    q: "What does the Free plan include?",
+    a: "One brand, one ad account on one ad platform, 3 dashboards, data refreshed every 12 hours and the last month of history, for one person. Your store doesn't count as an ad account, on Free or any other plan. The AI assistant comes with the paid plans.",
   },
   {
     q: "How do I get an add-on?",
-    a: "Use the Ask for this add-on button. Add-ons are requested and approved by the AdFunnl team, so nothing is charged until we confirm with you.",
+    a: "From the Plans page in AdFunnl. Extra seats, hourly sync and 6-hour sync are paid by card and renew with your plan: monthly, or yearly at ten months' price on an annual plan. Order attribution is free during the beta, and a workspace owner or admin turns it on. AI credit top-ups are requested on the same page and added by the AdFunnl team.",
   },
   {
     q: "Which plan includes the AI assistant?",
@@ -395,7 +437,7 @@ const schema = [softwareApplication("en"), faqPage(faqs)];
     </div>
   </section>
 
-  <!-- Add-ons: extra seats, Solo and Growth -->
+  <!-- Add-ons: extra seats, hourly and 6-hour sync, order attribution -->
   <section class="border-t border-zinc-100 bg-white px-6 py-14 sm:py-20">
     <div class="mx-auto max-w-5xl">
       <div class="mx-auto max-w-2xl text-center">
@@ -404,31 +446,34 @@ const schema = [softwareApplication("en"), faqPage(faqs)];
         </span>
         <h2 class="mt-4 font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Add to your plan</h2>
         <p class="mt-4 text-lg text-zinc-500">
-          Add more seats without moving up a plan. Billed monthly. We confirm each request with you before anything is charged.
+          Add seats or a faster data refresh without moving up a plan. Buy them by card on the Plans page in AdFunnl, and they renew with your plan: monthly, or yearly at ten months' price on an annual plan.
         </p>
       </div>
 
-      <div class="mx-auto mt-12 grid max-w-md gap-5">
+      <div class="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2">
         {addons.map((addon) => (
           <div class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-7">
             <div class="flex flex-col gap-1">
               <h3 class="font-display text-xl font-bold text-zinc-950">{addon.name}</h3>
-              <p class="text-sm text-zinc-500">
-                <span
-                  class="pack-price num font-display text-xl font-bold text-brand-700"
-                  data-egp={addon.egp}
-                  data-usd={addon.usd}
-                >EGP {fmt(addon.egp)}</span> {addon.unit}
-              </p>
+              {addon.freeLabel ? (
+                <p class="font-display text-xl font-bold text-brand-700">{addon.freeLabel}</p>
+              ) : (
+                <p class="text-sm text-zinc-500">
+                  <span
+                    class="pack-price num font-display text-xl font-bold text-brand-700"
+                    data-egp={addon.egp}
+                    data-usd={addon.usd}
+                  >EGP {fmt(addon.egp ?? 0)}</span> {addon.unit}
+                </p>
+              )}
             </div>
             <p class="mt-1 text-xs font-medium text-zinc-400">{addon.onPlans}</p>
             <p class="mt-4 flex-1 text-sm leading-relaxed text-zinc-600">{addon.body}</p>
-            {addon.needs && <p class="mt-3 text-sm font-medium text-zinc-500">{addon.needs}</p>}
             <a
-              href={addonSubject(addon.name)}
+              href={PLANS_URL}
               class="mt-6 rounded-xl bg-zinc-900 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-zinc-800"
             >
-              Ask for this add-on
+              {addon.cta}
             </a>
           </div>
         ))}
@@ -441,7 +486,7 @@ const schema = [softwareApplication("en"), faqPage(faqs)];
     <div class="mx-auto max-w-5xl">
       <div class="mx-auto max-w-2xl text-center">
         <span class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-          Growth &amp; Agency
+          Every paid plan
         </span>
         <h2 class="mt-4 font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">AI credit top-ups</h2>
         <p class="mt-4 text-lg text-zinc-500">
@@ -450,7 +495,7 @@ const schema = [softwareApplication("en"), faqPage(faqs)];
         </p>
       </div>
 
-      <div class="mt-12 grid gap-5 sm:grid-cols-3 m-snap">
+      <div class="mx-auto mt-12 grid max-w-2xl gap-5 sm:grid-cols-2 m-snap">
         {creditPacks.map((pack) => (
           <div class={`relative rounded-2xl border bg-white p-7 text-center ${pack.popular ? "border-brand-300 ring-1 ring-brand-200" : "border-zinc-200"}`}>
             {pack.popular && (

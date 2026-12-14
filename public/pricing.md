@@ -1,6 +1,6 @@
 # AdFunnl pricing
 
-AdFunnl is a marketing analytics and ad reporting platform for agencies, media buyers and performance marketers. Prices are per month, in USD or EGP. Annual billing costs ten months for twelve, so two months are free. Every paid plan starts with a full-access free trial that falls back to the Free plan when it ends.
+AdFunnl is a marketing analytics and ad reporting platform for agencies, media buyers and performance marketers. Prices are per month, in USD or EGP. Plan limits count ad accounts on the ad platforms only: a connected store (such as Shopify) never counts as an ad account, on any plan. Annual billing costs ten months for twelve, so two months are free. Every paid plan starts with a full-access free trial that falls back to the Free plan when it ends.
 
 Sign up: https://app.adfunnl.com/signup
 Full pricing page: https://www.adfunnl.com/pricing
@@ -9,9 +9,9 @@ Full pricing page: https://www.adfunnl.com/pricing
 
 - Price: $0 / EGP 0 per month
 - For: trying it with one brand
-- Limits: 1 team seat, 1 brand, 3 ad accounts, 2 ad platforms, 3 dashboards
+- Limits: 1 team seat, 1 brand, 1 ad account on 1 ad platform, 3 dashboards
 - Data refresh: every 12 hours
-- History: 3 months
+- History: the last 1 month
 - Includes: creative calculator
 
 ## Solo
@@ -41,22 +41,26 @@ Full pricing page: https://www.adfunnl.com/pricing
 - History: 5 years
 - Includes: everything in Growth, plus 2,000 AI credits per month
 
-## Add-ons (billed monthly)
+## Add-ons
+
+Bought by card on the Plans page in the app (https://app.adfunnl.com/plans) and renewed with the plan: monthly, or yearly at ten months' price on an annual plan.
 
 - Extra seat: $8 / EGP 490 per seat per month, on Solo and Growth. Adds one more teammate who can sign in and work on your brands. Solo includes 1 seat and Growth includes 3. Agency includes 10 seats; beyond that is Enterprise.
+- Hourly sync: $17 / EGP 990 per month, on Solo and Growth. Refreshes ad and store data every hour instead of every 12 hours (Solo) or 6 hours (Growth), like Agency.
+- 6-hour sync: $8 / EGP 490 per month, on Solo. Refreshes ad and store data every 6 hours instead of every 12, like Growth. Hourly sync replaces it.
+- Order attribution: free during the beta, on every plan including Free. Matches every Shopify order to the ad, campaign or channel that brought the customer in, so each sale is counted once. Shopify stores and websites with Google Tag Manager for now. A workspace owner or admin turns it on in the app.
 
-Every paid plan includes the AI assistant and ad control: Claude or ChatGPT can change your ads after you approve each change (details: https://www.adfunnl.com/ai-ad-control). Add-ons are requested and approved by the AdFunnl team. The free trial includes ad control too.
+Every paid plan includes the AI assistant and ad control: Claude or ChatGPT can change your ads after you approve each change (details: https://www.adfunnl.com/ai-ad-control). The free trial includes ad control too.
 
 ## AI credit top-ups (every paid plan)
 
 - 500 credits: $12 / EGP 690
-- 1,500 credits: $39 / EGP 2,390
 - 5,000 credits: $129 / EGP 7,790
 
 Monthly credits carry over, and top-up credits are only spent after the monthly allowance runs out.
 
 ## Billing
 
-Plans are paid by card through Paymob, AdFunnl's payment provider, and turn on as soon as the payment goes through. A card saved at checkout renews the plan automatically, and auto-renew can be turned off any time. Extra seats and AI credit top-ups are still requested in the app and added by the AdFunnl team. Prices are shown in EGP and USD.
+Plans are paid by card through Paymob, AdFunnl's payment provider, and turn on as soon as the payment goes through. A card saved at checkout renews the plan automatically, and auto-renew can be turned off any time. Add-ons are paid by card the same way. AI credit top-ups are still requested in the app and added by the AdFunnl team. Prices are shown in EGP and USD.
 
 Questions: support@adfunnl.com

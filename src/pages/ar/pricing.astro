@@ -35,10 +35,11 @@ const plans: Plan[] = [
     ctaHref: `${APP_URL}/signup`,
     highlights: [
       "علامة تجارية واحدة",
-      "3 حسابات إعلانية · منصتان",
+      "حساب إعلاني واحد على منصة إعلانية واحدة",
+      "متجرك لا يُحسب حسابًا إعلانيًا",
       "3 لوحات",
       "تحديث البيانات كل 12 ساعة",
-      "سجل 3 أشهر",
+      "سجل شهر واحد",
       "حاسبة الـ Creatives",
     ],
   },
@@ -104,10 +105,23 @@ const plans: Plan[] = [
   },
 ];
 
-// Add-ons, monthly. Mirrors PlanConfig::ADDON_PRICING in the app repo,
-// and the addons on the English page. Every paid plan includes the AI
-// assistant and ad control, so extra seats are the one add-on.
-const addons = [
+// Add-ons. Prices mirror PlanConfig::ADDON_PRICING in the app repo, through
+// src/data/plans.ts, and the addons on the English page. Every paid plan
+// includes the AI assistant and ad control, so neither is an add-on. Paid
+// add-ons are bought by card on the app's Plans page and renew with the plan;
+// order attribution is a free beta switched on from the same page.
+const PLANS_URL = `${APP_URL}/plans`;
+type Addon = {
+  name: string;
+  egp?: number;
+  usd?: number;
+  unit?: string;
+  freeLabel?: string;
+  onPlans: string;
+  body: string;
+  cta: string;
+};
+const addons: Addon[] = [
   {
     name: "مقعد إضافي",
     egp: ADDON_PRICES.seat.egp,
@@ -115,10 +129,34 @@ const addons = [
     unit: "للمقعد شهريًا",
     onPlans: "لباقتي Solo وGrowth. باقة Agency تشمل 10 مقاعد.",
     body: "يضيف زميلًا آخر يمكنه تسجيل الدخول والعمل على علاماتك التجارية. تشمل Solo مقعدًا واحدًا وتشمل Growth ثلاثة مقاعد. تحتاج أكثر من 10؟ تواصل معنا بخصوص Enterprise.",
+    cta: "أضفها من صفحة الباقات",
+  },
+  {
+    name: "مزامنة كل ساعة",
+    egp: ADDON_PRICES.hourly.egp,
+    usd: ADDON_PRICES.hourly.usd,
+    unit: "شهريًا",
+    onPlans: "لباقتي Solo وGrowth. باقة Agency تُحدَّث كل ساعة أصلًا.",
+    body: "تُحدّث بيانات إعلاناتك ومتجرك كل ساعة بدلًا من كل 12 ساعة في Solo أو كل 6 ساعات في Growth، مثل باقة Agency.",
+    cta: "أضفها من صفحة الباقات",
+  },
+  {
+    name: "مزامنة كل 6 ساعات",
+    egp: ADDON_PRICES.sixHour.egp,
+    usd: ADDON_PRICES.sixHour.usd,
+    unit: "شهريًا",
+    onPlans: "لباقة Solo. باقة Growth تُحدَّث كل 6 ساعات أصلًا.",
+    body: "تُحدّث بيانات إعلاناتك ومتجرك كل 6 ساعات بدلًا من كل 12 ساعة، مثل باقة Growth. وإذا أضفت المزامنة كل ساعة لاحقًا فهي تحل محلها.",
+    cta: "أضفها من صفحة الباقات",
+  },
+  {
+    name: "نسب الطلبات",
+    freeLabel: "مجانية خلال الفترة التجريبية",
+    onPlans: "على كل الباقات، ومنها Free.",
+    body: "تربط كل طلب في Shopify بالإعلان أو الحملة أو القناة التي جاء منها العميل، فتُحسب كل عملية بيع مرة واحدة بدل أن تنسبها كل منصة لنفسها. لمتاجر Shopify والمواقع التي تستخدم Google Tag Manager حاليًا. يفعّلها مالك مساحة العمل أو أحد مسؤوليها.",
+    cta: "فعّلها من داخل التطبيق",
   },
 ];
-
-const addonSubject = (name: string) => `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`AdFunnl add-on request: ${name}`)}`;
 
 // AI credit top-up packs, for every paid plan.
 const creditPacks = CREDIT_PACKS;
@@ -131,11 +169,11 @@ const groups: { title: string; rows: Row[] }[] = [
     rows: [
       { label: "مقاعد الفريق",        free: "1",        solo: "1",       growth: "3",       agency: "10" },
       { label: "العلامات التجارية",            free: "1",       solo: "3",       growth: "10",      agency: "30" },
-      { label: "الحسابات الإعلانية",       free: "3",        solo: "15",      growth: "50",      agency: "150" },
-      { label: "المنصات الإعلانية",      free: "2",        solo: "الكل",     growth: "الكل",     agency: "الكل" },
+      { label: "الحسابات الإعلانية (المتاجر لا تُحسب)", free: "1",        solo: "15",      growth: "50",      agency: "150" },
+      { label: "المنصات الإعلانية",      free: "1",        solo: "الكل",     growth: "الكل",     agency: "الكل" },
       { label: "اللوحات",        free: "3",        solo: "∞",       growth: "∞",       agency: "∞" },
       { label: "تحديث البيانات",      free: "12 ساعة",      solo: "12 ساعة",     growth: "6 ساعات",     agency: "كل ساعة" },
-      { label: "مدة حفظ السجل",  free: "3 أشهر", solo: "سنة",  growth: "3 سنوات", agency: "5 سنوات" },
+      { label: "مدة حفظ السجل",  free: "شهر واحد", solo: "سنة",  growth: "3 سنوات", agency: "5 سنوات" },
     ],
   },
   {
@@ -197,11 +235,15 @@ const faqs = [
   },
   {
     q: "كيف أضيف زميلًا إلى الفريق؟",
-    a: "كل باقة تشمل عددًا من المقاعد: مقعد واحد في Free وSolo، و3 في Growth، و10 في Agency. في Solo وGrowth يمكنك إضافة المزيد بإضافة المقعد الإضافي بسعر 490 جنيهًا شهريًا للمقعد. وفوق 10 مقاعد تواصل معنا بخصوص Enterprise.",
+    a: "كل باقة تشمل عددًا من المقاعد: مقعد واحد في Free وSolo، و3 في Growth، و10 في Agency. في Solo وGrowth يمكنك إضافة المزيد بإضافة المقعد الإضافي بسعر 490 جنيهًا شهريًا للمقعد، وتدفعها بالبطاقة من صفحة الباقات. وفوق 10 مقاعد تواصل معنا بخصوص Enterprise.",
+  },
+  {
+    q: "ماذا تشمل باقة Free؟",
+    a: "علامة تجارية واحدة، وحسابًا إعلانيًا واحدًا على منصة إعلانية واحدة، و3 لوحات، وتحديث البيانات كل 12 ساعة، وسجل آخر شهر، لشخص واحد. ومتجرك لا يُحسب حسابًا إعلانيًا، في Free ولا في أي باقة أخرى. أما مساعد AI فيأتي مع الباقات المدفوعة.",
   },
   {
     q: "كيف أحصل على إضافة؟",
-    a: "استخدم زر اطلب هذه الإضافة. الإضافات يطلبها العميل ويوافق عليها فريق AdFunnl، لذلك لا يُخصم شيء قبل أن نؤكد معك.",
+    a: "من صفحة الباقات داخل AdFunnl. المقاعد الإضافية والمزامنة كل ساعة والمزامنة كل 6 ساعات تُدفع بالبطاقة وتتجدد مع باقتك: شهريًا، أو سنويًا بسعر عشرة أشهر في الاشتراك السنوي. ونسب الطلبات مجانية خلال الفترة التجريبية، ويفعّلها مالك مساحة العمل أو أحد مسؤوليها. أما شحن رصيد AI فتطلبه من الصفحة نفسها ويضيفه فريق AdFunnl.",
   },
   {
     q: "أي باقة تتضمن مساعد AI؟",
@@ -399,7 +441,7 @@ const schema = [softwareApplication("ar"), faqPage(faqs)];
     </div>
   </section>
 
-  <!-- Add-ons: extra seats, Solo and Growth -->
+  <!-- Add-ons: extra seats, hourly and 6-hour sync, order attribution -->
   <section class="border-t border-zinc-100 bg-white px-6 py-14 sm:py-20">
     <div class="mx-auto max-w-5xl">
       <div class="mx-auto max-w-2xl text-center">
@@ -408,31 +450,34 @@ const schema = [softwareApplication("ar"), faqPage(faqs)];
         </span>
         <h2 class="mt-4 font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">أضف إلى باقتك</h2>
         <p class="mt-4 text-lg text-zinc-500">
-          أضف مقاعد إضافية دون الانتقال إلى باقة أعلى. الفوترة شهرية، ونؤكد كل طلب معك قبل أي خصم.
+          أضف مقاعد أو تحديثًا أسرع للبيانات دون الانتقال إلى باقة أعلى. اشترها بالبطاقة من صفحة الباقات داخل AdFunnl، وتتجدد مع باقتك: شهريًا، أو سنويًا بسعر عشرة أشهر في الاشتراك السنوي.
         </p>
       </div>
 
-      <div class="mx-auto mt-12 grid max-w-md gap-5">
+      <div class="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2">
         {addons.map((addon) => (
           <div class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-7">
             <div class="flex flex-col gap-1">
               <h3 class="font-display text-xl font-bold text-zinc-950">{addon.name}</h3>
-              <p class="text-sm text-zinc-500">
-                <span
-                  class="pack-price num font-display text-xl font-bold text-brand-700"
-                  data-egp={addon.egp}
-                  data-usd={addon.usd}
-                >EGP {fmt(addon.egp)}</span> {addon.unit}
-              </p>
+              {addon.freeLabel ? (
+                <p class="font-display text-xl font-bold text-brand-700">{addon.freeLabel}</p>
+              ) : (
+                <p class="text-sm text-zinc-500">
+                  <span
+                    class="pack-price num font-display text-xl font-bold text-brand-700"
+                    data-egp={addon.egp}
+                    data-usd={addon.usd}
+                  >EGP {fmt(addon.egp ?? 0)}</span> {addon.unit}
+                </p>
+              )}
             </div>
             <p class="mt-1 text-xs font-medium text-zinc-400">{addon.onPlans}</p>
             <p class="mt-4 flex-1 text-sm leading-relaxed text-zinc-600">{addon.body}</p>
-            {addon.needs && <p class="mt-3 text-sm font-medium text-zinc-500">{addon.needs}</p>}
             <a
-              href={addonSubject(addon.name)}
+              href={PLANS_URL}
               class="mt-6 rounded-xl bg-zinc-900 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-zinc-800"
             >
-              اطلب هذه الإضافة
+              {addon.cta}
             </a>
           </div>
         ))}
@@ -445,7 +490,7 @@ const schema = [softwareApplication("ar"), faqPage(faqs)];
     <div class="mx-auto max-w-5xl">
       <div class="mx-auto max-w-2xl text-center">
         <span class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-          Growth &amp; Agency
+          كل الباقات المدفوعة
         </span>
         <h2 class="mt-4 font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">شحن رصيد AI</h2>
         <p class="mt-4 text-lg text-zinc-500">
@@ -453,7 +498,7 @@ const schema = [softwareApplication("ar"), faqPage(faqs)];
         </p>
       </div>
 
-      <div class="mt-12 grid gap-5 sm:grid-cols-3 m-snap">
+      <div class="mx-auto mt-12 grid max-w-2xl gap-5 sm:grid-cols-2 m-snap">
         {creditPacks.map((pack) => (
           <div class={`relative rounded-2xl border bg-white p-7 text-center ${pack.popular ? "border-brand-300 ring-1 ring-brand-200" : "border-zinc-200"}`}>
             {pack.popular && (

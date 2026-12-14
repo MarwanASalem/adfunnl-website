@@ -122,7 +122,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 <!-- ============================ HERO + FORM ============================ -->
 <!-- A dark stage: fluted-glass light columns,
      glass cards with demo figures floating on the left,
-     the slogan as loose tags, and a notch where the hero meets the film. -->
+     the slogan as loose tags, and a notch where the hero meets the reviews. -->
 <section class="sh relative isolate overflow-hidden bg-[#0b0726] px-6 pt-24 pb-24 sm:pt-28 lg:pb-32">
   <div class="sh-curtain pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
 
@@ -332,33 +332,14 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
     </div>
   </div>
 
-  <!-- The notch: the stage dips lower in the middle, into the film below -->
+  <!-- The notch: the stage dips lower in the middle, into the reviews below -->
   <svg class="pointer-events-none absolute inset-x-0 bottom-[-1px] h-8 w-full sm:h-14" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 0H470L540 60H900L970 0H1440V61H0Z" fill="#f6f4fe" />
   </svg>
 </section>
 
-<!-- ============================ THE FILM ============================ -->
-<section class="overflow-hidden bg-[#f6f4fe] px-6 pt-12 pb-16 sm:pt-16 sm:pb-24">
-  <div class="mx-auto max-w-5xl text-center">
-    <h2 class="font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{copy.film.heading}</h2>
-    <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-zinc-500">{copy.film.body}</p>
-    <div class="relative mt-10">
-      <div class="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-0 rounded-[3rem] bg-[radial-gradient(ellipse_at_center,rgba(101,73,221,0.3),transparent_70%)] blur-2xl" aria-hidden="true"></div>
-      <div class="relative overflow-hidden rounded-2xl bg-ink shadow-[0_30px_70px_-28px_rgba(43,29,97,0.6)] ring-1 ring-brand-500/20">
-        <video id="start-film" src={copy.film.src} poster={copy.film.poster} autoplay muted loop playsinline preload="metadata" aria-label={copy.film.label} class="block aspect-video h-auto w-full bg-ink"></video>
-        <button id="start-film-sound" type="button" aria-pressed="false" aria-label={copy.film.soundOn} title={copy.film.soundOn} data-on={copy.film.soundOn} data-off={copy.film.soundOff}
-          class="absolute bottom-3 end-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-brand-600 shadow-lg transition hover:bg-white">
-          <svg data-icon="muted" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
-          <svg data-icon="sound" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
-        </button>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ============================ REVIEWS ============================ -->
-<section class="overflow-hidden bg-[#f6f4fe] px-6 pb-16 sm:pb-24">
+<section class="overflow-hidden bg-[#f6f4fe] px-6 pt-14 pb-16 sm:pt-20 sm:pb-24">
   <div class="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-[1fr_auto] md:gap-14">
     <div class="text-center md:text-start">
       <h2 class="font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{copy.reviews.heading}</h2>
@@ -391,6 +372,26 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 </section>
 
 <UseCases locale={locale} sectionId="use-cases" />
+
+<!-- ============================ THE FILM ============================ -->
+<!-- After the six ways, so the reviews come straight after the form -->
+<section class="overflow-hidden bg-[#f6f4fe] px-6 py-16 sm:py-24">
+  <div class="mx-auto max-w-5xl text-center">
+    <h2 class="font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">{copy.film.heading}</h2>
+    <p class="mx-auto mt-4 max-w-2xl text-lg leading-relaxed text-zinc-500">{copy.film.body}</p>
+    <div class="relative mt-10">
+      <div class="pointer-events-none absolute -inset-x-8 -inset-y-6 -z-0 rounded-[3rem] bg-[radial-gradient(ellipse_at_center,rgba(101,73,221,0.3),transparent_70%)] blur-2xl" aria-hidden="true"></div>
+      <div class="relative overflow-hidden rounded-2xl bg-ink shadow-[0_30px_70px_-28px_rgba(43,29,97,0.6)] ring-1 ring-brand-500/20">
+        <video id="start-film" src={copy.film.src} poster={copy.film.poster} autoplay muted loop playsinline preload="metadata" aria-label={copy.film.label} class="block aspect-video h-auto w-full bg-ink"></video>
+        <button id="start-film-sound" type="button" aria-pressed="false" aria-label={copy.film.soundOn} title={copy.film.soundOn} data-on={copy.film.soundOn} data-off={copy.film.soundOff}
+          class="absolute bottom-3 end-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-brand-600 shadow-lg transition hover:bg-white">
+          <svg data-icon="muted" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+          <svg data-icon="sound" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- The ribbons are the seam into the dark section, as on the homepage -->
 <Ribbons locale={locale} />

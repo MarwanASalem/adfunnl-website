@@ -321,7 +321,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 <!-- The ribbons are the seam into the dark section, as on the homepage -->
 <Ribbons locale={locale} />
 
-<DataFlow locale={locale} dark sectionClass="sf relative overflow-hidden bg-ink px-6 pt-28 pb-16 sm:pt-36 sm:pb-16" sectionId="integrations" heading={copy.flowHeading} />
+<DataFlow locale={locale} dark sectionClass="sf sf-start relative overflow-hidden bg-[#0b0726] px-6 pt-28 pb-16 sm:pt-36 sm:pb-16" sectionId="integrations" heading={copy.flowHeading} />
 
 <!-- ============================ PRICING ============================ -->
 <!-- No button per plan: the page's one action is the form. A swipeable row
@@ -386,6 +386,13 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
 
   /* Review clips are tall: on phones show less than a full width each. */
   @media (max-width: 767.98px) { .rv-row.m-snap > * { flex-basis: 62%; } }
+
+  /* ── The integrations section on /start: the hero's base colour, and a
+     softer, stripe-free version of its light behind the diagram ── */
+  .sf.sf-start .sf-halo {
+    inset: -20% -10%;
+    background: radial-gradient(closest-side, rgba(139, 115, 230, .34), rgba(101, 73, 221, .12) 55%, transparent);
+  }
 
   /* ── The hero stage ── */
   .sh-curtain {

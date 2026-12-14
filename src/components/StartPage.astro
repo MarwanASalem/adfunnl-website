@@ -39,6 +39,8 @@ export interface Copy {
   closing: { heading: string; body: string; button: string };
   form: {
     heading: string;
+    /** Under the button: the call and the trial cost nothing. */
+    reassure: string;
     role: string;
     /** Keyed by the value the app stores (Lead::ROLES). */
     roles: Record<"team_lead" | "agency_owner" | "brand_owner" | "media_buyer" | "other", string>;
@@ -225,6 +227,7 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
           <input name="company_url" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px] h-0 w-0 opacity-0" />
           <p id="lead-error" class="hidden rounded-xl bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700" role="alert"></p>
           <button type="submit" class="w-full rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-200 transition hover:bg-brand-700 disabled:opacity-60">{copy.form.submit}</button>
+          <p class="-mt-2 text-center text-sm text-zinc-500">{copy.form.reassure}</p>
         </form>
 
         <div id="lead-done" class="hidden py-10 text-center" role="status">

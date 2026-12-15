@@ -14,14 +14,13 @@ import type { Copy } from "../components/MeetingPage.astro";
 //   - Not in the menu, and noindex: it only works with a link's token.
 //   - `untracked`: the address carries the token, so no GTM, pixels or
 //     referrer on this page. Keep it that way.
-//   - Never show more than the API sends: no last names, no host details.
+//   - Never show more than the API sends, and never who takes the call.
 //   - Hussein owns this copy. This is a first version for him to revise.
 
 const copy: Copy = {
   loading: "Loading your call…",
   booked: {
     heading: "Your setup call",
-    withHost: "With {host} from the AdFunnl team",
     when: "{when} · 30 minutes",
     zone: "Times in {zone} time",
     join: "Join with Google Meet",

@@ -13,8 +13,6 @@ export interface Copy {
   /** Every string with {when} gets the call's day and time in their zone. */
   booked: {
     heading: string;
-    /** Has {host}, the first name of the person taking the call. */
-    withHost: string;
     when: string;
     zone: string;
     join: string;
@@ -69,7 +67,6 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
       <!-- The booked call -->
       <div data-view="booked" class="hidden">
         <h1 class={heading}>{copy.booked.heading}</h1>
-        <p data-host class="mt-1 text-zinc-500"></p>
         <p data-when class="mt-4 text-lg font-semibold text-zinc-900"></p>
         <p data-zone class="mt-1 text-xs text-zinc-400"></p>
         <p data-notice class="mt-4 hidden rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800" role="status"></p>
@@ -126,7 +123,6 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
     starts_at: string;
     ends_at: string;
     status: string;
-    host_first_name: string | null;
     meet_url: string | null;
     can_reschedule: boolean;
   };
@@ -175,10 +171,6 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
       const started = Date.parse(m.starts_at) <= now;
       // Under way: until it ends, it shows as happening now, with the link.
       if (m.status !== "booked" || (started && !(ends > now))) return message(copy.closed, true);
-      const host = $("[data-host]");
-      const hostName = m.host_first_name ?? "";
-      host.textContent = hostName ? copy.booked.withHost.replace("{host}", () => hostName) : "";
-      host.classList.toggle("hidden", !m.host_first_name);
       $("[data-when]").textContent = copy.booked.when.replace("{when}", whenLabel(m.starts_at, locale));
       $("[data-zone]").textContent = copy.booked.zone.replace("{zone}", zoneCity(browserZone()));
       const join = $<HTMLAnchorElement>("[data-join]");

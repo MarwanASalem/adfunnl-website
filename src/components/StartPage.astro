@@ -977,7 +977,12 @@ const choice = "relative flex cursor-pointer items-center rounded-xl border bord
         // it. The time travels in sessionStorage, never in the address. The
         // event goes first; the move waits for GTM to send it, at most a moment.
         try {
-          sessionStorage.setItem("adfunnl_booked", JSON.stringify({ starts_at: reply.starts_at, whatsapp }));
+          // What the WhatsApp and email carry, for the call details there.
+          sessionStorage.setItem("adfunnl_booked", JSON.stringify({
+            starts_at: reply.starts_at, ends_at: reply.ends_at, whatsapp,
+            first_name: reply.first_name, host_first_name: reply.host_first_name,
+            meet_url: reply.meet_url, manage_token: reply.manage_token,
+          }));
         } catch {
           // No storage: the booked page says the time is in the invite.
         }

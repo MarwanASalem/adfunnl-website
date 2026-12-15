@@ -11,9 +11,23 @@ import type { BookedCopy } from "../../components/BookedPage.astro";
 
 const copy: BookedCopy = {
   heading: "Your call is booked",
+  headingName: "{name}, your call is booked",
   whatsapp: "{when}. Check WhatsApp and your email for the invite.",
   email: "{when}. Check your email for the invite.",
   noTime: "The time and the invite are in your email.",
+  details: {
+    heading: "Your call",
+    when: "When",
+    length: "Length",
+    minutes: "{minutes} minutes",
+    with: "With",
+    withHost: "{host} from AdFunnl",
+    withTeam: "The AdFunnl team",
+    zone: "{zone} time",
+    join: "Join on Google Meet",
+    noMeet: "The Google Meet link is in your invite.",
+    manage: "Change or cancel the call",
+  },
   before: {
     heading: "Before the call",
     points: [

@@ -7,9 +7,23 @@ import type { BookedCopy } from "../../../components/BookedPage.astro";
 
 const copy: BookedCopy = {
   heading: "تم حجز مكالمتك",
+  headingName: "{name}، تم حجز مكالمتك",
   whatsapp: "{when}. ستجد الدعوة على واتساب وفي بريدك الإلكتروني.",
   email: "{when}. ستجد الدعوة في بريدك الإلكتروني.",
   noTime: "الموعد والدعوة في بريدك الإلكتروني.",
+  details: {
+    heading: "تفاصيل المكالمة",
+    when: "الموعد",
+    length: "المدة",
+    minutes: "{minutes} دقيقة",
+    with: "مع",
+    withHost: "{host} من AdFunnl",
+    withTeam: "فريق AdFunnl",
+    zone: "بتوقيت {zone}",
+    join: "انضم عبر Google Meet",
+    noMeet: "رابط Google Meet في الدعوة.",
+    manage: "غيّر موعد المكالمة أو ألغها",
+  },
   before: {
     heading: "قبل المكالمة",
     points: [

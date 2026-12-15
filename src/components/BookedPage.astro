@@ -7,9 +7,9 @@
 // /start sends people here only after the app says the call is booked. It
 // leaves the call in sessionStorage ("adfunnl_booked"), never in the address:
 // starts_at, ends_at, whether WhatsApp confirms, and what the WhatsApp and
-// email carry (first_name, host_first_name, meet_url, manage_token). The
-// page shows those as the call's details: when, how long, with whom, the
-// Meet link and the link to change or cancel it (/meeting?t=). Opened any
+// email carry (first_name, meet_url, manage_token). The page shows those as
+// the call's details: when, how long, the Meet link to copy and the link to
+// change or cancel it (/meeting?t=). It never names who they'll meet. Opened any
 // other way (a reload in a new tab, a shared link), it shows the same thanks
 // without the details.
 //
@@ -31,13 +31,11 @@ export interface BookedCopy {
     length: string;
     /** "30 minutes": {minutes}. */
     minutes: string;
-    with: string;
-    /** {host}. */
-    withHost: string;
-    withTeam: string;
     /** {zone}: the visitor's city, e.g. "Cairo". */
     zone: string;
-    join: string;
+    meet: string;
+    copy: string;
+    copied: string;
     /** No Meet link yet: the invite will have it. */
     noMeet: string;
     manage: string;
@@ -73,8 +71,8 @@ const { copy, locale } = Astro.props;
 
       <!-- The call's details: filled in from sessionStorage, hidden without them. -->
       <div id="booked-details" class="mt-8 hidden rounded-2xl p-5 text-start ring-1 ring-zinc-200"
-        data-heading-name={copy.headingName} data-minutes={copy.details.minutes} data-with-host={copy.details.withHost}
-        data-with-team={copy.details.withTeam} data-zone={copy.details.zone}>
+        data-heading-name={copy.headingName} data-minutes={copy.details.minutes}
+        data-zone={copy.details.zone} data-copy={copy.details.copy} data-copied={copy.details.copied}>
         <h2 class="font-display text-base font-bold text-zinc-900">{copy.details.heading}</h2>
         <dl class="mt-3 divide-y divide-zinc-100 text-[15px]">
           <div class="flex justify-between gap-4 py-2.5">
@@ -85,14 +83,15 @@ const { copy, locale } = Astro.props;
             <dt class="text-zinc-500">{copy.details.length}</dt>
             <dd data-d-length class="text-end font-medium text-zinc-900"></dd>
           </div>
-          <div class="flex justify-between gap-4 py-2.5">
-            <dt class="text-zinc-500">{copy.details.with}</dt>
-            <dd data-d-with class="text-end font-medium text-zinc-900"></dd>
-          </div>
         </dl>
         <div class="mt-4 space-y-2.5">
-          <a data-d-join href="#" target="_blank" rel="noopener"
-            class="hidden w-full items-center justify-center rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-700">{copy.details.join}</a>
+          <div data-d-meet class="hidden">
+            <p class="text-sm text-zinc-500">{copy.details.meet}</p>
+            <div class="mt-2 flex items-center gap-2 rounded-full bg-[#f6f4fe] p-1.5 ps-4 ring-1 ring-brand-100">
+              <span data-d-meet-url dir="ltr" class="min-w-0 flex-1 select-all truncate text-start text-sm font-medium text-zinc-900"></span>
+              <button data-d-copy type="button" class="shrink-0 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">{copy.details.copy}</button>
+            </div>
+          </div>
           <p data-d-no-meet class="hidden text-sm text-zinc-500">{copy.details.noMeet}</p>
           <a data-d-manage href="#"
             class="hidden w-full items-center justify-center rounded-full px-5 py-3 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-[#f6f4fe]">{copy.details.manage}</a>
@@ -144,13 +143,23 @@ const { copy, locale } = Astro.props;
         const ends = Date.parse(text(saved.ends_at));
         const minutes = Number.isNaN(ends) ? 30 : Math.round((ends - Date.parse(saved.starts_at)) / 60000);
         set("[data-d-length]", fill(d.minutes ?? "", "minutes", String(minutes)));
-        const host = text(saved.host_first_name);
-        set("[data-d-with]", host ? fill(d.withHost ?? "", "host", host) : (d.withTeam ?? ""));
         const meet = text(saved.meet_url);
-        const join = $("[data-d-join]") as HTMLAnchorElement | null;
-        if (join && meet.startsWith("https://")) {
-          join.href = meet;
-          join.classList.replace("hidden", "flex");
+        if (meet.startsWith("https://")) {
+          set("[data-d-meet-url]", meet);
+          $("[data-d-meet]")?.classList.remove("hidden");
+          const copyBtn = $("[data-d-copy]");
+          copyBtn?.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(meet);
+            } catch {
+              // No clipboard access: select the link so they can copy it themselves.
+              const el = $("[data-d-meet-url]");
+              if (el) window.getSelection()?.selectAllChildren(el);
+              return;
+            }
+            copyBtn.textContent = d.copied ?? "";
+            setTimeout(() => { copyBtn.textContent = d.copy ?? ""; }, 2000);
+          });
         } else {
           $("[data-d-no-meet]")?.classList.remove("hidden");
         }

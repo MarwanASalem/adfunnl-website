@@ -364,11 +364,34 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
     <!-- End Google Tag Manager (noscript) -->
 
     {bare ? (
+    <>
     <header class="absolute inset-x-0 top-0 z-50">
-      <div class="mx-auto flex max-w-6xl items-center px-6 py-5">
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <img src={lightTop ? "/logo.png" : "/logo-light.png"} alt="AdFunnl" class="h-6 w-auto" />
+        {!untracked && (
+        <>
+        <!-- Language switch for the ads pages (/start and /start/booked). Not on
+             untracked pages: the /meeting link's token would not survive it.
+             The script below carries the ad's query string across, so a
+             visitor who switches keeps their campaign source. -->
+        <div dir="ltr" class="flex overflow-hidden rounded-lg border border-white/25 text-xs font-medium backdrop-blur-sm">
+          <a href={enHref} hreflang="en" lang="en" data-lang-switch aria-current={ar ? undefined : "true"}
+             class:list={["px-2.5 py-1 transition", ar ? "text-white/75 hover:bg-white/10 hover:text-white" : "bg-white text-brand-700"]}>EN</a>
+          <a href={arHref} hreflang="ar" lang="ar" data-lang-switch aria-label="العربية" aria-current={ar ? "true" : undefined}
+             class:list={["border-s border-white/25 px-2.5 py-1 transition", ar ? "bg-white text-brand-700" : "text-white/75 hover:bg-white/10 hover:text-white"]}>ع</a>
+        </div>
+        </>
+        )}
       </div>
     </header>
+    {!untracked && (
+    <script is:inline>
+      document.querySelectorAll("[data-lang-switch]").forEach(function (a) {
+        a.href = a.getAttribute("href") + location.search;
+      });
+    </script>
+    )}
+    </>
     ) : (
     <header class="sticky top-0 z-50 border-b border-zinc-100 bg-white/85 backdrop-blur-md">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">

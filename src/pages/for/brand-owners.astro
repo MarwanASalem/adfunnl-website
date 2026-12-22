@@ -29,7 +29,7 @@ import { faqPage } from "../../data/plans";
 // ── Claims, checked against docs/what-ships.md ────────────────────────
 //   - Balance reminders and edits copied into the Change Log are Meta only:
 //     keep "Meta" in those lines.
-//   - Sales by product needs Shopify.
+//   - Sales by product needs a Shopify, Salla or Zid store.
 //   - The assistant and AI dashboards need a paid plan or the trial, and Free
 //     and Solo have one seat each: the objection and FAQ answers are written
 //     to stay true to both.
@@ -39,7 +39,7 @@ const copy: Copy = {
   hero: {
     badge: "AdFunnl For · Brand Owners",
     heading: "Every platform says it sold. Your bank says less.",
-    body: "Meta, TikTok, Snapchat and Google each count their own revenue. AdFunnl puts their numbers next to what your store actually took in.",
+    body: "Meta, TikTok, Snapchat, Google, LinkedIn and X each count their own revenue. AdFunnl puts their numbers next to what your store actually took in.",
     cta: "Start free",
   },
   gap: {
@@ -63,7 +63,7 @@ const copy: Copy = {
   },
   roas: {
     heading: "Platform revenue, next to your store's",
-    body: "Blended ROAS adds up what every ad platform reports. Store ROAS divides what your store actually took in by what you spent on ads. AdFunnl shows the two side by side in one currency, so you can see the gap between them instead of guessing at it. Connect Shopify and it goes down to each product.",
+    body: "Blended ROAS adds up what every ad platform reports. Store ROAS divides what your store actually took in by what you spent on ads. AdFunnl shows the two side by side in one currency, so you can see the gap between them instead of guessing at it. Connect Shopify, Salla or Zid for your store's side of it.",
     blended: "Blended ROAS",
     blendedSub: "What the ad platforms report",
     store: "Store ROAS",
@@ -111,14 +111,14 @@ const copy: Copy = {
     body: "Your ad platforms and your store stream in continuously. AdFunnl converts everything into one currency and keeps one dashboard current.",
     outLabel: "You",
     outSub: "any time you look",
-    alt: "Data flows from Meta, Google Ads, Shopify, TikTok, Snapchat and Bosta into AdFunnl, which converts it into one currency and keeps one live dashboard that the brand owner opens directly.",
+    alt: "Data flows from Meta, TikTok, Snapchat, Google Ads, LinkedIn Ads, X Ads, Shopify, Salla and Zid into AdFunnl, which converts it into one currency and keeps one live dashboard that the brand owner opens directly.",
   },
   faq: {
     heading: "Questions Brand Owners ask",
     items: [
       { q: "Can my agency see the same dashboard?", a: "Yes. Send them a view-only live link, or invite them to your workspace on a plan with more than one seat." },
       { q: "My ads are billed in dollars and my store sells in pounds. Which do I see?", a: "The currency you choose. Everything is converted at the current market rate, or you can set your own rate on a dashboard." },
-      { q: "Do I need Shopify?", a: "No. Ad platforms work on their own, and Shopify adds store revenue and sales by product. Salla and Zid are coming soon." },
+      { q: "Do I need Shopify?", a: "No. Ad platforms work on their own. Connecting a Shopify, Salla or Zid store adds your store's revenue and its sales by product." },
       { q: "Will the numbers match Ads Manager?", a: "Each platform's numbers come straight from it. The methodology page shows how every metric is calculated, and Data Logs show when each account last updated." },
     ],
   },
@@ -134,7 +134,7 @@ const copy: Copy = {
   schema={[faqPage(copy.faq.items)]}
   title="For Brand Owners"
   seoTitle="Ad reporting for Brand Owners · AdFunnl"
-  description="Every ad platform says it sold. AdFunnl puts Meta, TikTok, Snapchat and Google revenue next to your store's, in one currency, live."
+  description="Every ad platform says it sold. AdFunnl puts Meta, TikTok, Snapchat, Google, LinkedIn and X revenue next to your store's, in one currency, live."
 >
   <BrandOwnersPage copy={copy} />
 </Layout>

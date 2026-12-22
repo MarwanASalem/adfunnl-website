@@ -42,8 +42,8 @@ export const CREDIT_PACKS: { credits: string; egp: number; usd: number; popular?
 const SITE = "https://www.adfunnl.com";
 
 const DESCRIPTION = {
-  en: "Ad reporting and marketing analytics for agencies, media buyers and performance marketers. AdFunnl brings Meta, TikTok, Snapchat and Google together with store revenue in one live dashboard.",
-  ar: "AdFunnl منصة لتقارير الإعلانات وتحليلات التسويق للوكالات والـ Media Buyers، تجمع Meta وTikTok وSnapchat وGoogle مع إيرادات المتجر في لوحة مباشرة واحدة.",
+  en: "Ad reporting and marketing analytics for agencies, media buyers and performance marketers. AdFunnl brings Meta, TikTok, Snapchat, Google, LinkedIn and X together with store revenue in one live dashboard.",
+  ar: "AdFunnl منصة لتقارير الإعلانات وتحليلات التسويق للوكالات والـ Media Buyers، تجمع Meta وTikTok وSnapchat وGoogle وLinkedIn وX مع إيرادات المتجر في لوحة مباشرة واحدة.",
 };
 
 /** The SoftwareApplication node with one Offer per plan and currency. Every

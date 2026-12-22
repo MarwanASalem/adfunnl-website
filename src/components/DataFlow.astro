@@ -50,12 +50,13 @@ const COPY = {
     heading: "From every source to a client-ready report",
     outLabel: "Delivered",
     outSub: "to your client",
-    alt: "Data flows from Meta, Google Ads, Shopify, TikTok, Snapchat and Bosta into AdFunnl, which unifies and visualizes it before delivering a report to the client.",
+    alt: "Data flows from Meta, TikTok, Snapchat, Google Ads, LinkedIn Ads, X Ads, Shopify, Salla and Zid into AdFunnl, which unifies and visualizes it before delivering a report to the client.",
     more: "+ MORE SOURCES",
     hubSub: "Unify · normalize · blend",
     live: "LIVE DASHBOARD",
     visualized: "Visualized",
-    bosta: "Bosta",
+    salla: "Salla",
+    zid: "Zid",
     ai: "AI assistant",
     aiSub: "Claude or ChatGPT",
     mcp: "MCP",
@@ -69,12 +70,13 @@ const COPY = {
     heading: "من كل مصدر إلى تقرير جاهز للعميل",
     outLabel: "تم التسليم",
     outSub: "إلى عميلك",
-    alt: "تتدفق البيانات من Meta وGoogle Ads وShopify وTikTok وSnapchat وبوسطة إلى AdFunnl، الذي يوحّدها ويعرضها بصريًا ثم يسلّم التقرير إلى العميل.",
+    alt: "تتدفق البيانات من Meta وTikTok وSnapchat وGoogle Ads وLinkedIn Ads وX Ads وShopify وسلة وزد إلى AdFunnl، الذي يوحّدها ويعرضها بصريًا ثم يسلّم التقرير إلى العميل.",
     more: "+ مصادر أخرى",
     hubSub: "توحيد · معايرة · دمج",
     live: "لوحة مباشرة",
     visualized: "عرض مرئي",
-    bosta: "بوسطة",
+    salla: "سلة",
+    zid: "زد",
     ai: "مساعد AI",
     aiSub: "Claude أو ChatGPT",
     mcp: "MCP",
@@ -134,25 +136,32 @@ const FLOW_LOGOS: Record<string, string> = {
   shopify: `<svg width="26" height="26" viewBox="0 0 24 24"><path fill="#95BF47" d="${SHOPIFY_D}"/></svg>`,
   tiktok: `<svg width="26" height="26" viewBox="0 0 24 24"><path fill="#25F4EE" transform="translate(-0.7 0.5)" d="${TIKTOK_D}"/><path fill="#FE2C55" transform="translate(0.7 -0.5)" d="${TIKTOK_D}"/><path fill="#010101" d="${TIKTOK_D}"/></svg>`,
   snapchat: `<svg width="26" height="26" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#FFFC00"/><path fill="#FFF" stroke="#000" stroke-width="0.5" transform="translate(3 3) scale(0.75)" d="${SNAP_D}"/></svg>`,
-  bosta: `<svg width="26" height="26" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#E8173B"/><path fill="#fff" d="M12 5a4 4 0 0 1 4 4c0 2.5-2 4.5-4 6.5C10 13.5 8 11.5 8 9a4 4 0 0 1 4-4zm0 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM7 17h10v2H7z"/></svg>`,
+  linkedin: `<svg width="26" height="26" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#0A66C2"/><circle cx="6.9" cy="7.4" r="1.9" fill="#fff"/><rect x="5.4" y="10.2" width="3" height="8.4" rx="0.5" fill="#fff"/><path fill="#fff" d="M11.2 10.2h3v1.3c.6-.9 1.6-1.5 3-1.5 2.6 0 3.8 1.7 3.8 4.6v4.9h-3v-4.4c0-1.4-.5-2.3-1.7-2.3-1.1 0-1.7.7-2 1.4-.1.3-.1.6-.1 1v4.3h-3V10.2z"/></svg>`,
+  x_ads: `<svg width="26" height="26" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#000"/><path fill="#fff" transform="translate(5 5) scale(0.5833)" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>`,
+  // Salla's mark is dark teal, so it sits on a white tile for the dark version.
+  salla: `<svg width="26" height="26" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#fff"/><image href="/salla.png" x="2.5" y="2.5" width="19" height="19"/></svg>`,
+  zid: `<svg width="26" height="26" viewBox="0 0 200 200"><rect width="200" height="200" rx="44" fill="#5B2AE7"/><rect x="62" y="58" width="76" height="20" rx="4" fill="#fff"/><rect x="62" y="122" width="76" height="20" rx="4" fill="#fff"/><path d="M118 78 L138 78 L82 122 L62 122 Z" fill="#fff"/></svg>`,
 };
 
+// Nine rows, 50 apart. Everything else that connects is under "+ more sources".
 const sources = [
-  { y: 40,  key: "meta",       label: "Meta" },
-  { y: 120, key: "google_ads", label: "Google Ads" },
-  { y: 200, key: "shopify",    label: "Shopify" },
-  { y: 280, key: "tiktok",     label: "TikTok" },
-  { y: 360, key: "snapchat",   label: "Snapchat" },
-  { y: 440, key: "bosta",      label: T.bosta },
-];
+  { key: "meta",       label: "Meta" },
+  { key: "tiktok",     label: "TikTok" },
+  { key: "snapchat",   label: "Snapchat" },
+  { key: "google_ads", label: "Google Ads" },
+  { key: "linkedin",   label: "LinkedIn Ads", short: "LinkedIn" },
+  { key: "x_ads",      label: "X Ads", short: "X" },
+  { key: "shopify",    label: "Shopify" },
+  { key: "salla",      label: T.salla },
+  { key: "zid",        label: T.zid },
+].map((s: { key: string; label: string; short?: string }, i) => ({ ...s, y: 40 + i * 50 }));
 
 const particles = [
-  { p: "fp1", d: "2.6s", b: "0s" },   { p: "fp1", d: "2.6s", b: "1.3s" },
-  { p: "fp2", d: "2.8s", b: "0.5s" }, { p: "fp2", d: "2.8s", b: "1.9s" },
-  { p: "fp3", d: "2.3s", b: "0.2s" }, { p: "fp3", d: "2.3s", b: "1.4s" },
-  { p: "fp4", d: "2.5s", b: "0.9s" }, { p: "fp4", d: "2.5s", b: "2.0s" },
-  { p: "fp5", d: "2.9s", b: "0.4s" }, { p: "fp5", d: "2.9s", b: "1.7s" },
-  { p: "fp6", d: "2.4s", b: "1.1s" }, { p: "fp6", d: "2.4s", b: "2.2s" },
+  ...sources.flatMap((_, i) => {
+    const d = 2.3 + (i % 4) * 0.2;
+    const b = (i * 0.37) % 1.2;
+    return [0, d / 2].map((o) => ({ p: `fp${i + 1}`, d: `${d.toFixed(1)}s`, b: `${(b + o).toFixed(2)}s` }));
+  }),
   { p: "fpv", d: "1.5s", b: "0s" },   { p: "fpv", d: "1.5s", b: "0.7s" },
   { p: "fpc", d: "1.3s", b: "0.3s" }, { p: "fpc", d: "1.3s", b: "0.9s" },
   { p: "fpa", d: "1.5s", b: "0.2s" }, { p: "fpa", d: "1.5s", b: "0.9s" },
@@ -161,12 +170,7 @@ const particles = [
 ];
 
 const paths = [
-  { id: "fp1", d: "M184,40  C 300,40  330,240 452,240" },
-  { id: "fp2", d: "M184,120 C 300,120 330,240 452,240" },
-  { id: "fp3", d: "M184,200 C 320,200 360,240 452,240" },
-  { id: "fp4", d: "M184,280 C 320,280 360,240 452,240" },
-  { id: "fp5", d: "M184,360 C 300,360 330,240 452,240" },
-  { id: "fp6", d: "M184,440 C 300,440 330,240 452,240" },
+  ...sources.map((s, i) => ({ id: `fp${i + 1}`, d: `M184,${s.y} C 310,${s.y} 330,240 452,240` })),
   { id: "fpv", d: "M570,240 C 635,240 635,130 700,130" },
   { id: "fpc", d: "M852,130 L940,130" },
   { id: "fpa", d: "M570,240 C 635,240 635,350 700,350" },
@@ -211,8 +215,8 @@ const approveGlyph = (cx: number, y0: number) => {
 };
 
 // ── Phone diagram (dark version only) ──
-// Portrait geometry, 360 wide. The sources are scattered on an arc above the
-// hub so each one keeps its own line merging into AdFunnl, then the pipeline
+// Portrait geometry, 360 wide. The ad platforms are scattered on an arc above
+// the hub and the stores on a smaller arc inside it, so each one keeps its own line merging into AdFunnl, then the pipeline
 // runs downwards. Gradient ids are separate from the desktop SVG's, because
 // that one is display:none on phones and its defs would not paint.
 const HUB_M = { x: 180, y: 300 };
@@ -220,9 +224,13 @@ const ARC = [
   { x: 44, y: 221 }, { x: 83, y: 129 }, { x: 145, y: 77 },
   { x: 215, y: 77 }, { x: 277, y: 129 }, { x: 316, y: 221 },
 ];
+const INNER_ARC = [{ x: 113, y: 212 }, { x: 180, y: 178 }, { x: 247, y: 212 }];
 // In Arabic the arc runs the other way, so Meta starts on the right.
-const arc = rtl ? [...ARC].reverse() : ARC;
-const mSources = sources.map((s, i) => ({ ...s, ...arc[i] }));
+const arc = rtl
+  ? [...[...ARC].reverse(), ...[...INNER_ARC].reverse()]
+  : [...ARC, ...INNER_ARC];
+// `short` keeps a label clear of the next icon on the arc.
+const mSources = sources.map((s, i) => ({ ...s, label: s.short ?? s.label, ...arc[i] }));
 // Below the hub the pipeline splits in two columns: the read branch (live
 // dashboard, delivered) and the act branch (AI assistant, approval). In RTL
 // the read branch is on the right, like the landscape diagram.
@@ -332,7 +340,7 @@ const mBack = (["meta", "google_ads", "tiktok", "snapchat"] as const).map((key, 
           <!-- ── Source nodes (real platform logos) ── -->
           {sources.map((s) => (
             <g>
-              <rect class="sf-node" x={mr(24, 160)} y={s.y - 23} width="160" height="46" rx="12" fill="#fff" stroke="#e4e4e7" />
+              <rect class="sf-node" x={mr(24, 160)} y={s.y - 20} width="160" height="40" rx="12" fill="#fff" stroke="#e4e4e7" />
               <g transform={`translate(${mr(40, 26)} ${s.y - 13})`} set:html={FLOW_LOGOS[s.key]} />
               <text class="sf-t1" x={mx(78)} y={s.y + 5} text-anchor={rtl ? "end" : "start"} font-family={FONT} font-size="15" font-weight="600" fill="#3f3f46">{s.label}</text>
             </g>

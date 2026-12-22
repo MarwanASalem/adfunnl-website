@@ -6,7 +6,7 @@ import type { Copy } from "../../components/IntegrationsPage.astro";
 // Arabic twin of /integrations. The brief and the capability warnings live in
 // the English page's frontmatter and apply here word for word. Terms follow
 // docs/voice.md section 7: platform names, ROAS, MCP, API, Beta, Live and the
-// plan names stay in English; Salla and Bosta are written in Arabic, Zid and
+// plan names stay in English; Salla, Zid and Bosta are written in Arabic,
 // Easy Orders in Latin script, as the app writes them.
 
 const copy: Copy = {
@@ -27,7 +27,8 @@ const copy: Copy = {
         { icon: "tiktok", href: "/integrations/tiktok", name: "TikTok", body: "نتائج الحملات والمجموعات الإعلانية والإعلانات.", tag: "التحكم بالـ AI" },
         { icon: "snapchat", href: "/integrations/snapchat", name: "Snapchat", body: "نتائج الحملات والمجموعات الإعلانية والإعلانات، مع breakdowns حسب العمر والنوع والدولة والمنطقة.", tag: "التحكم بالـ AI" },
         { icon: "google_ads", name: "Google Ads", body: "نتائج الحملات والإنفاق، بجانب باقي المنصات.", tag: "التحكم بالـ AI" },
-        { icon: "linkedin", name: "LinkedIn Ads", body: "نتائج الحملات والإنفاق.", soon: true },
+        { icon: "linkedin", name: "LinkedIn Ads", body: "نتائج مجموعات الحملات والحملات والإعلانات، مع اسم كل إعلان وصورته. للتقارير فقط." },
+        { icon: "x_ads", name: "X Ads", body: "نتائج الحملات والإعلانات: الإنفاق والنقرات ومشاهدات الفيديو والتحويلات. للتقارير فقط." },
       ],
       link: { label: "ما يمكن تغييره على كل منصة بالـ AI", href: "/ar/ai-ad-control" },
     },
@@ -36,10 +37,10 @@ const copy: Copy = {
       heading: "المتاجر والشحن",
       intro: "ما بيع وما شُحن فعلًا، لتقارنه بما تنسبه كل منصة لنفسها.",
       rows: [
-        { icon: "shopify", name: "Shopify", pill: "Beta", body: "المنتجات ومبيعاتها اليومية، فيصل ROAS إلى كل منتج وكل فئة، ويظهر store ROAS بجانب blended ROAS." },
+        { icon: "shopify", name: "Shopify", body: "المنتجات ومبيعاتها اليومية، فيصل ROAS إلى كل منتج وكل فئة، ويظهر store ROAS بجانب blended ROAS." },
+        { icon: "salla", name: "سلة", body: "المبيعات والطلبات ومبيعات المنتجات والسلال المتروكة، بجانب إنفاقك الإعلاني." },
+        { icon: "zid", name: "زد", body: "المبيعات والطلبات، والمبيعات حسب المنتج والموقع، والسلال المتروكة. تفرض زد رسومها الخاصة على التطبيق، وهي منفصلة عن باقتك في AdFunnl." },
         { icon: "bosta", name: "بوسطة", pill: "Beta", body: "لقطة يومية لحالة شحناتك." },
-        { icon: "salla", name: "سلة", body: "طلبات المتجر وإيراداته.", soon: true },
-        { icon: "zid", name: "Zid", body: "إيرادات المتجر اليومية.", soon: true },
         { icon: "easy_orders", name: "Easy Orders", body: "طلبات المتجر.", soon: true },
       ],
     },
@@ -49,7 +50,7 @@ const copy: Copy = {
       intro: "ما يحدث بعد النقرة، وكل ما لا تُبلغ عنه المنصات.",
       rows: [
         { icon: "google_sheets", name: "Google Sheets", body: "استورد جدولًا كمصدر بيانات. استيراد فقط: لا يكتب AdFunnl فيه شيئًا." },
-        { icon: "google_analytics", name: "Google Analytics", body: "الزيارات والمستخدمون الجدد ومشاهدات الصفحات ووقت التفاعل والأحداث الرئيسية والمشتريات والإيرادات من GA4، كعناصر في لوحاتك. تبقى منفصلة عن أرقام المنصات الإعلانية والمتجر، فلا يُحسب شيء مرتين." },
+        { icon: "google_analytics", name: "Google Analytics", body: "الزيارات والمستخدمون الجدد ومشاهدات الصفحات ووقت التفاعل والأحداث الرئيسية والمشتريات والإيرادات من GA4، كعناصر في لوحاتك يمكنك تقسيمها حسب المصدر / الوسيط أو القناة أو الحملة أو صفحة الهبوط أو الجهاز أو الدولة. تبقى منفصلة عن أرقام المنصات الإعلانية والمتجر، فلا يُحسب شيء مرتين." },
         { icon: "hubspot", name: "HubSpot", body: "المشتركون الجدد في النشرة البريدية، وأداء كل إرسال.", soon: true },
       ],
     },
@@ -85,7 +86,7 @@ const copy: Copy = {
   locale="ar"
   title="التكاملات"
   seoTitle="التكاملات: المنصات الإعلانية والمتاجر والـ AI · AdFunnl"
-  description="ما يرتبط به AdFunnl: Meta وTikTok وSnapchat وGoogle، وShopify وبوسطة وGoogle Sheets وGoogle Analytics، وClaude وChatGPT، وما هو قادم."
+  description="ما يرتبط به AdFunnl: إعلانات Meta وTikTok وSnapchat وGoogle وLinkedIn وX، ومتاجر Shopify وسلة وزد، وبوسطة وGoogle Analytics وGoogle Sheets، وClaude وChatGPT."
 >
   <IntegrationsPage copy={copy} locale="ar" />
 </Layout>

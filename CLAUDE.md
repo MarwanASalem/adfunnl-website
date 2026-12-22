@@ -15,8 +15,9 @@ These are not preferences. A copy change that breaks one of these is wrong.
    `.claude/hooks/check-copy.mjs`, which is also what enforces it. Read it
    there. `docs/voice.md` section 2 explains why.
 3. **Terminology is fixed.** "blended ROAS" (never "combined" or "total" ROAS).
-   Platforms are written "Meta, TikTok, Snapchat and Google", in that order, no
-   Oxford comma. Personas are "Account Managers" and "Team Leads", exactly.
+   Platforms are written "Meta, TikTok, Snapchat, Google, LinkedIn and X", in
+   that order, no Oxford comma. LinkedIn and X are reporting only, so claims
+   about changing ads stop at "Meta, TikTok, Snapchat and Google". Personas are "Account Managers" and "Team Leads", exactly.
    Never coin an insider term the reader has not been given: no "the book".
    The audience is **media buyers** and **performance marketers**, always
    written in full. Never drop the "media": on its own the short form reads as

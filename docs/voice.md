@@ -16,8 +16,9 @@ disagree, `CLAUDE.md` wins.
 
 - No em dashes, no en dashes, anywhere.
 - No banned filler (section 2).
-- Fixed terminology: blended ROAS; "Meta, TikTok, Snapchat and Google" in that
-  order with no Oxford comma; personas are "Account Managers" and "Team Leads".
+- Fixed terminology: blended ROAS; "Meta, TikTok, Snapchat, Google, LinkedIn
+  and X" in that order with no Oxford comma (LinkedIn and X are reporting only:
+  ad control claims stop at "Meta, TikTok, Snapchat and Google"); personas are "Account Managers" and "Team Leads".
 - The audience is **media buyers** and **performance marketers**, written in
   full every time. Dropping the "media" is wrong: the entire app is built for
   media buyers, and the short form reads as somebody making a purchase. The
@@ -255,9 +256,9 @@ so a later edit does not flatten them back into feature copy.
 
 ### R14. Never put a number on the platforms
 
-There is no count. The ad platforms are Meta, TikTok, Snapchat and Google
-today, and the connector list also carries Shopify, Bosta and Google Sheets,
-with Salla, Zid and Easy Orders coming. More get added, and a number in the copy freezes the product
+There is no count. The ad platforms are Meta, TikTok, Snapchat, Google,
+LinkedIn and X today, and the connector list also carries Shopify, Salla, Zid,
+Bosta, Google Analytics and Google Sheets, with Easy Orders coming. More get added, and a number in the copy freezes the product
 at the moment it was written.
 
 ```
@@ -349,12 +350,12 @@ overdone: a page that reads as half English is wrong.
 | template, workspace, snapshot | قالب، مساحة العمل، لقطة ثابتة |
 | live link, view-only | رابط مباشر، للعرض فقط |
 | reporting currency | عملة التقارير |
-| Salla, Bosta | سلة، بوسطة (as the app writes them) |
+| Salla, Zid, Bosta | سلة، زد، بوسطة (as the app writes them) |
 
 Notes that come up every time:
 
 - The app's own `ar.ts` translates ROAS. The site deliberately does not.
-- Platforms in a list: "Meta وTikTok وSnapchat وGoogle", same order, the و
+- Platforms in a list: "Meta وTikTok وSnapchat وGoogle وLinkedIn وX", same order, the و
   joined to the next name. Still no count (R14).
 - CTA: `ابدأ مجانًا` (Start free). Nothing else.
 - Slogan: `اربط. حلّل. تحرّك.` (حلّل and تحرّك are my picks for Analyze and Act;

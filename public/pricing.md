@@ -1,6 +1,6 @@
 # AdFunnl pricing
 
-AdFunnl is a marketing analytics and ad reporting platform for agencies, media buyers and performance marketers. Prices are per month, in USD or EGP. Plan limits count ad accounts on the ad platforms only: a connected store (such as Shopify) never counts as an ad account, on any plan. Annual billing costs ten months for twelve, so two months are free. Every paid plan starts with a full-access free trial that falls back to the Free plan when it ends.
+AdFunnl is a marketing analytics and ad reporting platform for agencies, media buyers and performance marketers. Prices are per month, in USD or EGP. Plan limits count ad accounts on the ad platforms only: a connected store (such as Shopify, Salla or Zid) never counts as an ad account, on any plan. Annual billing costs ten months for twelve, so two months are free. Every paid plan starts with a full-access free trial that falls back to the Free plan when it ends.
 
 Sign up: https://app.adfunnl.com/signup
 Full pricing page: https://www.adfunnl.com/pricing
@@ -48,7 +48,7 @@ Bought by card on the Plans page in the app (https://app.adfunnl.com/plans) and 
 - Extra seat: $8 / EGP 490 per seat per month, on Solo and Growth. Adds one more teammate who can sign in and work on your brands. Solo includes 1 seat and Growth includes 3. Agency includes 10 seats; beyond that is Enterprise.
 - Hourly sync: $17 / EGP 990 per month, on Solo and Growth. Refreshes ad and store data every hour instead of every 12 hours (Solo) or 6 hours (Growth), like Agency.
 - 6-hour sync: $8 / EGP 490 per month, on Solo. Refreshes ad and store data every 6 hours instead of every 12, like Growth. Hourly sync replaces it.
-- Order attribution: free during the beta, on every plan including Free. Matches every Shopify order to the ad, campaign or channel that brought the customer in, so each sale is counted once. Shopify stores and websites with Google Tag Manager for now. A workspace owner or admin turns it on in the app.
+- Order attribution: free during the beta, on every plan including Free. Matches every order in your store to the ad, campaign or channel that brought the customer in, so each sale is counted once. Shopify, Salla and Zid stores, and websites with Google Tag Manager, for now. A workspace owner or admin turns it on in the app.
 
 Every paid plan includes the AI assistant and ad control: Claude or ChatGPT can change your ads after you approve each change (details: https://www.adfunnl.com/ai-ad-control). The free trial includes ad control too.
 

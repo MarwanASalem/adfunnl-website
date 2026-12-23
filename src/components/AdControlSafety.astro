@@ -5,8 +5,8 @@
 // Every line here is checked in docs/what-ships.md (ad control, 14 October
 // 2026): changes are two-phase and need the user's approval, anything created
 // starts switched off, an applied change lands in the brand's Change Log, and
-// the approval screen has an "Also allow it to make changes" box. That screen
-// is English only in the app, which is why the Arabic quotes it in English.
+// the approval screen asks for "Read and manage ads" or "Read only". That screen
+// is in both languages, so the Arabic quotes its Arabic labels.
 interface Props {
   locale?: "en" | "ar";
   /** Heading level. h3 inside a homepage section, h2 on its own page. */
@@ -29,7 +29,7 @@ const COPY = {
     items: [
       { title: "لا تغيير بدون موافقتك", body: "يُعرض عليك كل تغيير كمعاينة أولًا، ولا يُنفَّذ إلا بعد موافقتك في المحادثة." },
       { title: "كل جديد يبدأ متوقفًا", body: "تُنشأ الحملات والمجموعات الإعلانية والإعلانات الجديدة متوقفة، فلا يُصرف عليها شيء قبل أن تشغّلها بنفسك." },
-      { title: "كل تغيير مسجّل", body: "يُسجَّل كل تغيير في سجل التغييرات الخاص بالعلامة التجارية، مع ما تغيّر ومتى. تفضّل القراءة فقط؟ ألغِ تحديد خانة \"Also allow it to make changes\" عند الربط." },
+      { title: "كل تغيير مسجّل", body: "يُسجَّل كل تغيير في سجل التغييرات الخاص بالعلامة التجارية، مع ما تغيّر ومتى. تفضّل القراءة فقط؟ اختر «قراءة فقط» عند الربط." },
     ],
   },
 };

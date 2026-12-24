@@ -1,8 +1,8 @@
 ---
 // The /meeting page (and /ar/meeting): where a lead who booked a call from
-// /start sees it, moves it or cancels it. They reach it from the link in their
+// /start sees it, confirms it, moves it or cancels it. They reach it from the link in their
 // WhatsApp message or calendar invite, /meeting?t=<token>; the token is the only key
-// (GET /api/v1/public/meetings/:token, POST .../reschedule and .../cancel).
+// (GET /api/v1/public/meetings/:token, POST .../confirm, .../reschedule and .../cancel).
 // Not in the menu, noindex, and bare like /start. The pages pass `untracked`
 // to Layout (no GTM, pixels or referrer), and the script moves the token from
 // the address into this tab's sessionStorage straight away, so a reload or
@@ -16,6 +16,8 @@ export interface Copy {
     when: string;
     zone: string;
     join: string;
+    /** Before they have said so: the question and its button; then the answer. */
+    confirmAsk: string; confirm: string; confirming: string; confirmed: string;
     reschedule: string;
     cancel: string;
     /** Too close to the call, or moved too often: cancelling still works. */
@@ -71,6 +73,10 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
         <p data-zone class="mt-1 text-xs text-zinc-400"></p>
         <p data-notice class="mt-4 hidden rounded-xl bg-brand-50 px-3.5 py-2.5 text-sm text-brand-800" role="status"></p>
         <div class="mt-6 space-y-3">
+          <div data-confirm-ask class="hidden rounded-xl bg-brand-50 p-4">
+            <p class="text-sm font-medium text-brand-800">{copy.booked.confirmAsk}</p>
+            <button data-confirm type="button" class={`${primary} mt-3`}>{copy.booked.confirm}</button>
+          </div>
           <a data-join href="#" target="_blank" rel="noopener" class={`${primary} hidden`}>{copy.booked.join}</a>
           <button data-open-reschedule type="button" class={`${secondary} hidden`}>{copy.booked.reschedule}</button>
           <p data-cannot-move class="hidden text-sm text-zinc-500">{copy.booked.cannotMove}</p>
@@ -124,6 +130,8 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
     ends_at: string;
     status: string;
     meet_url: string | null;
+    /** Missing until the app sends it: the question stays hidden. */
+    confirmed?: boolean;
     can_reschedule: boolean;
   };
 
@@ -181,7 +189,8 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
       $("[data-cancel-confirm]").classList.add("hidden");
       $("[data-open-cancel]").classList.toggle("hidden", started);
       const noticeEl = $("[data-notice]");
-      const shown = started ? copy.booked.live : notice;
+      $("[data-confirm-ask]").classList.toggle("hidden", started || m.confirmed !== false);
+      const shown = started ? copy.booked.live : notice ?? (m.confirmed ? copy.booked.confirmed : undefined);
       noticeEl.textContent = shown ?? "";
       noticeEl.classList.toggle("hidden", !shown);
       show("booked");
@@ -205,6 +214,27 @@ const heading = "font-display text-2xl font-bold tracking-tight text-[#1e1b4b]";
         message(copy.loadFailed, false, true);
       }
     }
+
+    // ── "Yes, I'm coming" ──
+    const confirm = $<HTMLButtonElement>("[data-confirm]");
+    confirm.addEventListener("click", async () => {
+      const label = confirm.textContent;
+      confirm.disabled = true;
+      confirm.textContent = copy.booked.confirming;
+      errorEl.classList.add("hidden");
+      try {
+        const { status, reply } = await call("/confirm", {});
+        if (status === 200) return render(reply as Meeting);
+        if (status === 404) return message(copy.notFound, false);
+        if (status === 422) return load();
+        throw new Error("failed");
+      } catch {
+        showError(errorEl, copy.failed);
+      } finally {
+        confirm.disabled = false;
+        confirm.textContent = label;
+      }
+    });
 
     // ── Reschedule ──
     let picker: SlotPicker | null = null;

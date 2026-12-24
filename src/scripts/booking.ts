@@ -181,8 +181,8 @@ export function createSlotPicker(root: HTMLElement, locale: Locale, onChange: (s
 //
 // Weeks start on Sunday in both languages. Only days with at least one free
 // time can be pressed; the others are aria-disabled and out of the Tab order.
-// The arrows reach only the months that hold the offered window (today to two
-// weeks on, or the last offered time if later). Picking a day or a time
+// The arrows reach only the months that hold the offered window (today to four
+// days on, or the last offered time if later). Picking a day or a time
 // updates the buttons in place, so focus stays on the one just pressed.
 
 const DAY_BASE = "relative mx-auto flex h-10 w-full max-w-[2.75rem] items-center justify-center rounded-xl text-[14px] tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300";
@@ -353,7 +353,7 @@ export function createSlotCalendar(root: HTMLElement, locale: Locale, onChange: 
         byDay.set(key, [...(byDay.get(key) ?? []), iso]);
       });
       const now = new Date();
-      const windowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
+      const windowEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 4);
       const last = slots.length ? new Date(slots[slots.length - 1]) : now;
       minView = monthIndex(now);
       maxView = Math.max(monthIndex(windowEnd), monthIndex(last));

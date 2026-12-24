@@ -8,7 +8,7 @@ import type { Copy } from "../components/MeetingPage.astro";
 //           link in their WhatsApp message or calendar invite.
 //   Promise They can see when the call is and who takes it, join it, move
 //           it to another time or cancel it.
-//   Action  Join the call; otherwise Pick another time or Cancel the call.
+//   Action  Confirm they are coming, then join the call; otherwise Pick another time or Cancel the call.
 //
 // Rules for anyone editing this page:
 //   - Not in the menu, and noindex: it only works with a link's token.
@@ -24,6 +24,10 @@ const copy: Copy = {
     when: "{when} · 30 minutes",
     zone: "Times in {zone} time",
     join: "Join with Google Meet",
+    confirmAsk: "Are you still coming?",
+    confirm: "Yes, I'm coming",
+    confirming: "Confirming…",
+    confirmed: "You're confirmed. See you then.",
     reschedule: "Pick another time",
     cancel: "Cancel the call",
     cannotMove: "This call can't be moved any more. You can still cancel it.",

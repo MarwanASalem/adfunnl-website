@@ -60,6 +60,18 @@ curl "https://api.adfunnl.com/v1/reports?brand_id=BRAND_ID&since=2026-12-01&unti
   -H "Authorization: Bearer ACCESS_TOKEN"
 ```
 
+## Or start from a whole app
+
+These do all of the above and stay connected, in one file with nothing to install: [app.mjs](https://www.adfunnl.com/developers/examples/app.mjs) for Node 20 or later, [app.py](https://www.adfunnl.com/developers/examples/app.py) for Python 3.10 or later. Give your app the address `http://localhost:3000/callback`, then:
+
+```bash
+export ADFUNNL_CLIENT_ID=YOUR_CLIENT_ID
+export ADFUNNL_CLIENT_SECRET=YOUR_SECRET
+node app.mjs   # or: python3 app.py
+```
+
+Open the address it prints and connect it. It shows each brand's spend and ROAS for the last 7 days.
+
 ## Next
 
 - [Connecting](/developers/connecting) explains how to stay connected. Read it before you store a token.

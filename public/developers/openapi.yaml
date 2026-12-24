@@ -1,0 +1,1657 @@
+# The public API's contract, written by hand. script/public_api_check/definition.rb
+# holds it against real answers, both ways. v1 only gains things: nothing here
+# may be removed, renamed or change its meaning. Not served anywhere yet.
+openapi: 3.1.0
+info:
+  title: AdFunnl API
+  version: 1.0.0
+  description: |
+    Reads one AdFunnl workspace's brands, advertising figures and store sales, for the person who connected your app. It is read only: every call to `/v1` is a GET and answers in JSON.
+
+    ## Connecting
+
+    Your app signs people in with OAuth 2.0: authorization code with PKCE. PKCE with `S256` is required, also when your app has a secret.
+
+    1. Make a random `code_verifier` and send the person to `/oauth/authorize` with its `code_challenge`.
+    2. They sign in, choose one workspace, choose all of its brands or only some, and approve everything you asked for or nothing.
+    3. They come back to your redirect address with a `code`, which works once and for 10 minutes.
+    4. Exchange it at `/oauth/token`, together with the `code_verifier`.
+
+    The result is a **connection**: your app, this person, this workspace. A token never says which workspace it is for and no call can name one: it is always the one that was approved. The same person approving your app again for the same workspace replaces the earlier connection, and its tokens stop.
+
+    A connection works only while the person who approved it is an active member of the workspace who may connect outside services, and while the workspace is on a paid plan. Trials don't count.
+
+    ## Staying connected
+
+    An access token lasts one hour. Send it as `Authorization: Bearer <token>`; anywhere else it is ignored. Call the API from your server: browsers on other sites can't.
+
+    Before it expires, or when a call answers `invalid_token`, ask `/oauth/token` for a new pair with the refresh token. **Every refresh gives a new refresh token: save it, and use it next time.**
+
+    - The old refresh token keeps working until the new pair is first used: a call with the new access token, or a refresh with the new refresh token. So if an answer is lost on the way, refresh again with the old one. Each time you do, the new pair replaces the one from the time before, which stops at once: always store the newest.
+    - After that, the old one is refused with `invalid_grant`, and so is the refresh token of a replaced pair. For 60 seconds that is all, for apps whose workers refresh at nearly the same time. Later than that it means someone else may have a copy, so **the whole connection ends** and the person has to approve your app again. Keep one copy of the refresh token, where all your workers read it.
+    - Sending a `code` a second time, with the right verifier, ends the connection too.
+    - A refresh token works for 90 days from when it was given out.
+
+    `/oauth/revoke` disconnects. Revoking any live token, access or refresh, ends the whole connection with every token it has. Never revoke an old token to tidy up: let it expire.
+
+    Let one worker refresh at a time, and store the newest pair. If two refresh with the same token, both get an answer but only the later pair works. When a refresh answers `invalid_grant`, another worker may have been first, and then the connection is fine. So wait a few seconds and read the stored refresh token again. If it has changed, use the new pair and drop the old one. If it is still the one you sent, wait over a minute and send it once more. Only if that is refused too, ask the person to connect again.
+
+    ## Brands first
+
+    Every call but `/v1/brands` is about one brand. Read `/v1/brands`, then send a brand's `id` as `brand_id`. A brand, account or campaign your connection can't read gets the same 404 as one that doesn't exist.
+
+    Which platforms can be read here is decided for each platform. A brand's `platforms` are the ones you can read; its `excluded_platforms` are connected in AdFunnl but not available here. An excluded platform is in no row and no total, so your totals can be lower than the ones the person sees in AdFunnl. Asking for one by name is `platform_not_available`.
+
+    ## Reading the figures
+
+    **Currency.** All amounts in an answer are in its `currency`, the brand's reporting currency. Amounts in other currencies are converted with the brand's own rate if it has one, or else with today's, for past days too. If something can't be converted the answer is `currency_unavailable`, never a mixed total.
+
+    **Rounding.** Figures are rounded to two decimals, each by itself, so rows can add up to a cent or so more or less than their total.
+
+    **Days.** `since` and `until` are both included. A figure belongs to a day of the account it comes from, normally midnight to midnight in the account's `timezone`. When that is null the zone isn't known, and the days are as the platform reports them. A brand's 1 December adds up each account's own 1 December, which can be different hours. Orders belong to the store's own day. An `until` in the future becomes today, on the clock of the workspace's owner.
+
+    **History.** A workspace's plan can limit how far back it reads. Then `since` in the answer is later than the one you sent and `history_limited` is true. When all of the days are too old, `since` is after `until` and `data` is empty. In `/v1/store/attribution` it is then an object whose totals are null and whose lists are empty.
+
+    **0 and null.** 0 means we know there was none. `null` means we don't know: the platform doesn't report it, or the days weren't read. Rates are null when what they divide by is 0. Never show null as 0.
+
+    **`not_synced`.** The days, for each account, that no finished sync has read. Today is usually among them until the day's first sync. A total over such days is what is known so far. A day not listed was read at least once, but may have been read before it was over: `data_updated_at` says how fresh the figures are. It is the oldest last sync among the accounts in the answer, and null if one of them never finished a sync.
+
+    **`revenue` and `store_revenue`.** `revenue` is what ad platforms claim their ads sold. `store_revenue` is what the store sold. They count the same orders, so never add them together.
+
+    **`reach` and `frequency`.** `reach` is how many people saw the ads, but often some are in it more than once. What AdFunnl stores is the platform's count for one campaign, or one ad, on one day. Anything larger is those counts added up, for one day too: someone reached by three campaigns, or on three days, counts three times. `frequency` is `impressions` divided by this `reach`, so it is then too low. It can also be too high: in a total that holds platforms that give no reach, their impressions count but the people they reached don't.
+
+    The exception is when AdFunnl also has the platform's own count of different people for exactly the days of the figure, which may be from an earlier sync. In reports that is a count for each account, used only when every account whose platform gives one has it. In lists it is one for each campaign, ad set or ad. Accounts that are turned off in AdFunnl never use it, in reports or lists: their daily counts are added up. Different accounts and platforms are still added up. Audience splits never use it, nor do lists by day over more than one day. An answer doesn't say which of the two you got.
+
+    **Several platforms together.** Rates divide the sums: `roas` is all `revenue` over all `spend`, including the spend of platforms that don't report revenue. A figure only some platforms report is the sum of those. Group by platform to keep them apart.
+
+    **Names** of campaigns, ads and products are as the business wrote them.
+
+    ## Pages
+
+    Lists come in pages. While `next_cursor` isn't null there is more: send it as `cursor`, with every other parameter as it was. Only `limit` may change. A cursor works only for the connection and the request it was made for.
+
+    If the list changes while you read it, for example because an account synced, the next page answers `cursor_expired`: start again without a cursor and drop the pages you have. To avoid it, ask for 200 rows a page, end the days a week or more ago for anything long, read recent days separately, and ask for one `account_id` at a time.
+
+    ## Limits
+
+    Each call counts as 1 request. Audience splits, ad sets, ads and attribution count as 5 requests. These are the usual limits:
+
+    | `limit` | Usual | In development |
+    |---|---|---|
+    | `connection_minute` | 60 | 30 |
+    | `connection_day` | 10,000 | 1,000 |
+    | `workspace_minute` | 120 | 120 |
+    | `app_minute` | 600 | 600 |
+    | `connection_in_progress` | 1 | 1 |
+    | `api_in_progress` | 1 | 1 |
+
+    - `connection_minute` and `connection_day` are for one connection. A day ends at midnight UTC.
+    - `workspace_minute` is for all apps connected to one workspace, `app_minute` for all connections of your app.
+    - `connection_in_progress` and `api_in_progress` are how many calls can run at the same time: for one connection, and for all connections of every app together. For now only one call runs at a time in all, so a 429 with `api_in_progress` is normal: wait the seconds in `Retry-After` and try again, more than once if need be. These two numbers will rise. For each connection, wait for the answer before you make the next call. A call you stop waiting for still runs, and holds its place for up to 30 seconds.
+    - After 20 calls a minute with a bad token from one address, further ones answer 429 with `bad_token_minute`. Good tokens from there still work.
+
+    Over a limit the answer is 429 `rate_limited`, with the name in `limit`. **Wait the seconds in `Retry-After`, then try again.** Calls that are refused this way don't count, nor do ones without a good token or to an address that doesn't exist. Every other call does, also when the answer is an error. The `RateLimit-*` headers are for `connection_minute`, or on a 429 for the limit you were over. Your app may have other numbers than these, so go by the headers.
+
+    ## Errors
+
+    An error has a status and this body:
+
+        { "error": { "code": "brand_not_found", "message": "…", "request_id": "…" } }
+
+    Act on `code`: one never changes its meaning. `message` is for you, not for your users, and can change. `request_id` is also in the `X-Request-Id` header of every answer. Keep it, and give it to us when you ask about a call. We make it ourselves: one you send is ignored.
+
+    Any other address, and any method but GET, is 404 `not_found`. An unknown parameter is `unknown_parameter`, so that a mistyped filter can't answer with more than you asked for. Handle a code you don't know by its status.
+
+    ## Changes
+
+    v1 only gains things: endpoints, parameters, fields, error codes, and new values in lists such as platforms and channels. Ignore fields you don't know. Anything that would break an app gets a new version.
+servers:
+  - url: https://api.adfunnl.com
+tags:
+  - name: Brands
+  - name: Reports
+  - name: Campaigns
+  - name: Store
+  - name: Sign-in
+    description: How your app connects and stays connected. Errors here have the shape OAuth prescribes, not the one of `/v1`.
+
+paths:
+  /v1/brands:
+    get:
+      operationId: listBrands
+      tags: [Brands]
+      summary: List brands
+      description: |
+        The brands this connection can read: those that were approved, that the person who approved can still see, and that aren't archived. In the order the workspace gives them.
+
+        Costs 1 request.
+      security: [{ oauth2: ["brands:read"] }]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of brands.
+          headers: &known
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            X-Request-Id: { $ref: "#/components/headers/RequestId" }
+            RateLimit-Limit: { $ref: "#/components/headers/RateLimitLimit" }
+            RateLimit-Remaining: { $ref: "#/components/headers/RateLimitRemaining" }
+            RateLimit-Reset: { $ref: "#/components/headers/RateLimitReset" }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Brand" } }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+              example:
+                data:
+                  - { id: br_8fK2xQ7mPz4LwN1c, name: Example Shoes, currency: SAR, platforms: [example_ads, example_store], excluded_platforms: [other_ads] }
+                next_cursor: null
+        "400":
+          description: The request is wrong.
+          headers: &maybe_known
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            X-Request-Id: { $ref: "#/components/headers/RequestId" }
+            RateLimit-Limit: { $ref: "#/components/headers/RateLimitLimitIfKnown" }
+            RateLimit-Remaining: { $ref: "#/components/headers/RateLimitRemainingIfKnown" }
+            RateLimit-Reset: { $ref: "#/components/headers/RateLimitResetIfKnown" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                invalid_limit: { $ref: "#/components/examples/invalid_limit" }
+                invalid_cursor: { $ref: "#/components/examples/invalid_cursor" }
+                cursor_expired: { $ref: "#/components/examples/cursor_expired" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/brands/{brand_id}:
+    get:
+      operationId: getBrand
+      tags: [Brands]
+      summary: Get a brand
+      description: |
+        One brand, as in the list.
+
+        Costs 1 request.
+      security: [{ oauth2: ["brands:read"] }]
+      parameters:
+        - name: brand_id
+          in: path
+          required: true
+          description: A brand's `id`.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The brand.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Brand" }
+              example:
+                data: { id: br_8fK2xQ7mPz4LwN1c, name: Example Shoes, currency: SAR, platforms: [example_ads, example_store], excluded_platforms: [other_ads] }
+        "400":
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/BrandNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/accounts:
+    get:
+      operationId: listAccounts
+      tags: [Brands]
+      summary: List a brand's accounts
+      description: |
+        The ad accounts and stores connected to a brand, on the platforms that can be read here, by name. Accounts that no longer update are listed too: their past figures still count.
+
+        Costs 1 request.
+      security: [{ oauth2: ["brands:read"] }]
+      parameters:
+        - $ref: "#/components/parameters/BrandId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of accounts.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, excluded_platforms, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Account" } }
+                  excluded_platforms: { $ref: "#/components/schemas/ExcludedPlatforms" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+              example:
+                data:
+                  - { id: acc_Tz3vB9kXq2RfH7yd, name: Example Shoes KSA, platform: example_ads, currency: SAR, timezone: Asia/Riyadh, active: true, data_updated_at: "2026-12-22T09:14:00Z" }
+                excluded_platforms: [other_ads]
+                next_cursor: null
+        "400":
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                invalid_limit: { $ref: "#/components/examples/invalid_limit" }
+                invalid_cursor: { $ref: "#/components/examples/invalid_cursor" }
+                cursor_expired: { $ref: "#/components/examples/cursor_expired" }
+                brand_id_required: { $ref: "#/components/examples/brand_id_required" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/BrandNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/reports:
+    get:
+      operationId: getReport
+      tags: [Reports]
+      summary: Get a report
+      description: |
+        A brand's figures over some days: in total, by day, by platform, by both, or by one audience split. Never more than 366 days. Not paged: all rows are in one answer.
+
+        Figures from ad platforms and from stores are read apart. `store_revenue` and `store_orders` are the stores'; all other metrics are the ad platforms'. Asking only for platforms or accounts that can't have a metric is `invalid_metrics`.
+
+        - **In total** there is one row, or none if the brand has no account that could have these figures.
+        - **By day** there is a row for each day with anything stored, earliest first. A day without a row that isn't in `not_synced` had nothing.
+        - **By platform** only ad platforms with something stored have rows, most spent first. By `day,platform` they are in order of day, then platform name. Store metrics can't be grouped by platform or by an audience split.
+        - **By audience split** the rows can add up to less than the total, as platforms don't split everything. `platforms_without_split` and `platforms_partly_split` say which fall short. Most spent first.
+
+        Costs 1 request, or 5 with an audience split.
+      security: [{ oauth2: ["reports:read"] }]
+      parameters:
+        - $ref: "#/components/parameters/BrandId"
+        - $ref: "#/components/parameters/Since"
+        - $ref: "#/components/parameters/Until"
+        - name: metrics
+          in: query
+          description: Which figures, separated by commas. Rows have them in this order, after what the row is about.
+          style: form
+          explode: false
+          schema:
+            type: array
+            minItems: 1
+            default: [spend, impressions, clicks, purchases, revenue, roas]
+            items:
+              type: string
+              enum: [spend, impressions, clicks, ctr, cpc, cpm, reach, frequency, conversions, purchases, revenue, roas, cost_per_purchase, leads, cost_per_lead, messages_started, cost_per_message, add_to_cart, initiate_checkout, video_views, installs, store_revenue, store_orders]
+        - name: group_by
+          in: query
+          description: |
+            What each row is about. Leave it out for one total. `day,platform` can also be sent as `platform,day`. The others are audience splits, and can't be combined with anything.
+
+            `placement` is where in the app or site the ad was shown, `publisher_platform` in which app or network, `device` the kind of device and `device_os` its system.
+          schema:
+            type: string
+            enum: [day, platform, "day,platform", age, gender, device, device_os, placement, publisher_platform, region, country]
+        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/Platform"
+      responses:
+        "200":
+          description: The report.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Figures"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/ReportRow" } }
+                      next_cursor: { type: "null", description: Always null. A report is never paged. }
+                      platforms_without_split:
+                        type: array
+                        items: { type: string }
+                        description: With an audience split only. Platforms that ran ads on these days and have nothing for this split, so what they spent is in no row.
+                      platforms_partly_split:
+                        type: array
+                        items: { type: string }
+                        description: With an audience split only. Platforms whose rows for this split add up to less than they spent.
+              example:
+                data:
+                  - { day: "2026-12-01", platform: example_ads, spend: 1250.5, purchases: 41, roas: 3.8 }
+                currency: SAR
+                since: "2026-12-01"
+                until: "2026-12-01"
+                data_updated_at: "2026-12-22T09:14:00Z"
+                excluded_platforms: [other_ads]
+                not_synced: []
+                next_cursor: null
+        "400":
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                brand_id_required: { $ref: "#/components/examples/brand_id_required" }
+                invalid_date_range: { $ref: "#/components/examples/invalid_date_range" }
+                invalid_metrics: { $ref: "#/components/examples/invalid_metrics" }
+                invalid_group_by: { $ref: "#/components/examples/invalid_group_by" }
+                invalid_platform: { $ref: "#/components/examples/invalid_platform" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenOrPlatform" }
+        "404": { $ref: "#/components/responses/AccountNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/UnavailableOrCurrency" }
+
+  /v1/campaigns:
+    get:
+      operationId: listCampaigns
+      tags: [Campaigns]
+      summary: List campaigns
+      description: |
+        The campaigns that ran on these days, most spent first, with their results. Never more than 366 days. A campaign with nothing in these days isn't listed.
+
+        With `group_by=day` there is a row for each campaign and day, still most spent first, and `limit` counts rows.
+
+        Costs 1 request.
+      security: [{ oauth2: ["campaigns:read"] }]
+      parameters:
+        - $ref: "#/components/parameters/BrandId"
+        - $ref: "#/components/parameters/Since"
+        - $ref: "#/components/parameters/Until"
+        - $ref: "#/components/parameters/ListMetrics"
+        - $ref: "#/components/parameters/ByDay"
+        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of campaigns.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Figures"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/Campaign" } }
+                      next_cursor: { $ref: "#/components/schemas/NextCursor" }
+              example:
+                data:
+                  - { campaign_id: "120210000000000001", campaign_name: Winter sale, objective: SALES, platform: example_ads, account_id: acc_Tz3vB9kXq2RfH7yd, spend: 1250.5, impressions: 88000, clicks: 1400, purchases: 41, revenue: 4751.9, roas: 3.8 }
+                currency: SAR
+                since: "2026-12-01"
+                until: "2026-12-07"
+                data_updated_at: "2026-12-22T09:14:00Z"
+                excluded_platforms: [other_ads]
+                not_synced: []
+                next_cursor: null
+        "400":
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                invalid_limit: { $ref: "#/components/examples/invalid_limit" }
+                invalid_cursor: { $ref: "#/components/examples/invalid_cursor" }
+                cursor_expired: { $ref: "#/components/examples/cursor_expired" }
+                brand_id_required: { $ref: "#/components/examples/brand_id_required" }
+                invalid_date_range: { $ref: "#/components/examples/invalid_date_range" }
+                invalid_metrics: { $ref: "#/components/examples/invalid_metrics" }
+                invalid_group_by: { $ref: "#/components/examples/invalid_group_by" }
+                invalid_platform: { $ref: "#/components/examples/invalid_platform" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenOrPlatform" }
+        "404": { $ref: "#/components/responses/AccountNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/UnavailableOrCurrency" }
+
+  /v1/ad_sets:
+    get:
+      operationId: listAdSets
+      tags: [Campaigns]
+      summary: List a campaign's ad sets
+      description: |
+        The ad sets of one campaign that ran on these days, most spent first, with their results. Some platforms call them ad groups. Never more than 366 days, or 93 days with `group_by=day`.
+
+        Results below a campaign are stored apart from the campaign's own, so they can be missing: `ad_data_missing` names those days.
+
+        Costs 5 requests.
+      security: [{ oauth2: ["campaigns:read"] }]
+      parameters: &below
+        - $ref: "#/components/parameters/BrandId"
+        - $ref: "#/components/parameters/CampaignId"
+        - $ref: "#/components/parameters/Since"
+        - $ref: "#/components/parameters/Until"
+        - $ref: "#/components/parameters/ListMetrics"
+        - $ref: "#/components/parameters/ByDay"
+        - $ref: "#/components/parameters/AccountId"
+        - $ref: "#/components/parameters/Platform"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of ad sets.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Figures"
+                  - $ref: "#/components/schemas/BelowCampaign"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/AdSet" } }
+              example:
+                data:
+                  - { ad_set_id: "120210000000000011", ad_set_name: Riyadh 25-34, campaign_id: "120210000000000001", campaign_name: Winter sale, platform: example_ads, account_id: acc_Tz3vB9kXq2RfH7yd, spend: 800, impressions: 52000, clicks: 900, purchases: 29, revenue: 3360, roas: 4.2 }
+                currency: SAR
+                since: "2026-12-01"
+                until: "2026-12-07"
+                data_updated_at: "2026-12-22T09:14:00Z"
+                excluded_platforms: [other_ads]
+                not_synced: []
+                next_cursor: null
+                ad_data_missing: []
+        "400": &below_wrong
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                invalid_limit: { $ref: "#/components/examples/invalid_limit" }
+                invalid_cursor: { $ref: "#/components/examples/invalid_cursor" }
+                cursor_expired: { $ref: "#/components/examples/cursor_expired" }
+                brand_id_required: { $ref: "#/components/examples/brand_id_required" }
+                invalid_date_range: { $ref: "#/components/examples/invalid_date_range" }
+                invalid_metrics: { $ref: "#/components/examples/invalid_metrics" }
+                invalid_group_by: { $ref: "#/components/examples/invalid_group_by" }
+                invalid_platform: { $ref: "#/components/examples/invalid_platform" }
+                campaign_id_required: { $ref: "#/components/examples/campaign_id_required" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenOrPlatform" }
+        "404": { $ref: "#/components/responses/CampaignNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/UnavailableOrCurrency" }
+
+  /v1/ads:
+    get:
+      operationId: listAds
+      tags: [Campaigns]
+      summary: List a campaign's ads
+      description: |
+        The ads of one campaign that ran on these days, most spent first, with their results. Never more than 366 days, or 93 days with `group_by=day`.
+
+        Results below a campaign are stored apart from the campaign's own, so they can be missing: `ad_data_missing` names those days.
+
+        Costs 5 requests.
+      security: [{ oauth2: ["campaigns:read"] }]
+      parameters: *below
+      responses:
+        "200":
+          description: One page of ads.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Figures"
+                  - $ref: "#/components/schemas/BelowCampaign"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/Ad" } }
+              example:
+                data:
+                  - { ad_id: "120210000000000021", ad_name: Boots video, ad_set_id: "120210000000000011", ad_set_name: Riyadh 25-34, campaign_id: "120210000000000001", campaign_name: Winter sale, platform: example_ads, account_id: acc_Tz3vB9kXq2RfH7yd, thumbnail_url: "https://cdn.example.com/boots.jpg", spend: 500, impressions: 31000, clicks: 610, purchases: 18, revenue: 2150, roas: 4.3 }
+                currency: SAR
+                since: "2026-12-01"
+                until: "2026-12-07"
+                data_updated_at: "2026-12-22T09:14:00Z"
+                excluded_platforms: [other_ads]
+                not_synced: []
+                next_cursor: null
+                ad_data_missing: [{ account_id: acc_Tz3vB9kXq2RfH7yd, platform: example_ads, since: "2026-12-03", until: "2026-12-04" }]
+        "400": *below_wrong
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ForbiddenOrPlatform" }
+        "404": { $ref: "#/components/responses/CampaignNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/UnavailableOrCurrency" }
+
+  /v1/store/sales:
+    get:
+      operationId: getStoreSales
+      tags: [Store]
+      summary: Get store sales
+      description: |
+        What the brand's stores sold: one total, or a row for each day with anything stored. The same figures as `store_revenue` and `store_orders` in a report. Never more than 366 days.
+
+        Costs 1 request.
+      security: [{ oauth2: ["store:read"] }]
+      parameters:
+        - $ref: "#/components/parameters/BrandId"
+        - $ref: "#/components/parameters/Since"
+        - $ref: "#/components/parameters/Until"
+        - name: group_by
+          in: query
+          description: Send `day` for a row a day, earliest first. Leave it out for one total.
+          schema: { type: string, enum: [day] }
+      responses:
+        "200":
+          description: The sales.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Figures"
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/StoreSales" } }
+                      next_cursor: { type: "null", description: Always null. Sales are never paged. }
+              example:
+                data: [{ store_revenue: 18240.75, store_orders: 96 }]
+                currency: SAR
+                since: "2026-12-01"
+                until: "2026-12-07"
+                data_updated_at: "2026-12-22T09:20:00Z"
+                excluded_platforms: [other_ads]
+                not_synced: []
+                next_cursor: null
+        "400":
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                brand_id_required: { $ref: "#/components/examples/brand_id_required" }
+                invalid_date_range: { $ref: "#/components/examples/invalid_date_range" }
+                invalid_group_by: { $ref: "#/components/examples/invalid_group_by" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/BrandNotFound" }
+        "409":
+          description: This brand has no such data.
+          headers: *known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                store_not_connected: { $ref: "#/components/examples/store_not_connected" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/UnavailableOrCurrency" }
+
+  /v1/store/products:
+    get:
+      operationId: listStoreProducts
+      tags: [Store]
+      summary: List products sold
+      description: |
+        What each product sold on these days, highest `gross_revenue` first. A row is one product of one store: two stores can use one id for different products. Never more than 366 days.
+
+        Costs 1 request.
+      security: [{ oauth2: ["store:read"] }]
+      parameters:
+        - $ref: "#/components/parameters/BrandId"
+        - $ref: "#/components/parameters/Since"
+        - $ref: "#/components/parameters/Until"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of products.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Figures"
+                  - type: object
+                    required: [data, products_missing]
+                    properties:
+                      data: { type: array, items: { $ref: "#/components/schemas/Product" } }
+                      next_cursor: { $ref: "#/components/schemas/NextCursor" }
+                      products_missing:
+                        type: array
+                        items: { $ref: "#/components/schemas/Days" }
+                        description: Days on which a store sold something and none of its products are stored, so these rows are short of them.
+              example:
+                data:
+                  - { product_id: "7712", product_name: Leather boots, platform: example_store, account_id: acc_Lm5cW8nJs1DgV4pe, units: 31, orders: 28, gross_revenue: 9300, refunds: 300, net_revenue: 9000 }
+                currency: SAR
+                since: "2026-12-01"
+                until: "2026-12-07"
+                data_updated_at: "2026-12-22T09:20:00Z"
+                excluded_platforms: [other_ads]
+                not_synced: []
+                next_cursor: null
+                products_missing: []
+        "400":
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                invalid_limit: { $ref: "#/components/examples/invalid_limit" }
+                invalid_cursor: { $ref: "#/components/examples/invalid_cursor" }
+                cursor_expired: { $ref: "#/components/examples/cursor_expired" }
+                brand_id_required: { $ref: "#/components/examples/brand_id_required" }
+                invalid_date_range: { $ref: "#/components/examples/invalid_date_range" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/BrandNotFound" }
+        "409":
+          description: This brand has no such data.
+          headers: *known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                store_not_connected: { $ref: "#/components/examples/store_not_connected" }
+                products_not_available: { $ref: "#/components/examples/products_not_available" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/UnavailableOrCurrency" }
+
+  /v1/store/attribution:
+    get:
+      operationId: getStoreAttribution
+      tags: [Store]
+      summary: Get what brought the orders
+      description: |
+        The store's orders on these days, by what brought the customer: an ad platform and its campaigns, or another channel. Each order is counted once, for the last visit known before it. Cancelled orders aren't counted. Never more than 366 days, nor more than 50,000 orders: over that it is `too_many_orders`, so ask for fewer days.
+
+        - **Revenue here is after refunds** and counts the orders stored for attribution. `store_revenue` in reports and sales is the store's own daily total. The two differ for the same days.
+        - **It adds up.** `orders` of all `platforms`, all `channels` and `unavailable_platforms` make exactly `store.orders`. Each `revenue` is rounded by itself, so together they can be a cent or so off `store.revenue`.
+        - **Only orders AdFunnl has.** They are kept from when attribution was turned on. `orders_missing` names days on which a store sold something and no order is stored.
+        - **Some orders come from a tag on the store's site**, which anyone can send to. They aren't checked, so made-up ones count too, also towards the 50,000.
+        - **Orders whose origin can't be told apart.** An order brought by a platform that isn't available here is in `unavailable_platforms`, or in a channel such as `other_paid` when AdFunnl doesn't recognise the platform.
+
+        Costs 5 requests.
+      security: [{ oauth2: ["store:read"] }]
+      parameters:
+        - $ref: "#/components/parameters/BrandId"
+        - $ref: "#/components/parameters/Since"
+        - $ref: "#/components/parameters/Until"
+      responses:
+        "200":
+          description: The orders and what brought them.
+          headers: *known
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Figures"
+                  - type: object
+                    required: [data, model, store_account_ids, orders_missing, cut_short]
+                    properties:
+                      data: { $ref: "#/components/schemas/Attribution" }
+                      next_cursor: { type: "null", description: Always null. Attribution is never paged. }
+                      model: { type: string, const: last_click, description: How orders are credited. The last visit gets all of it. }
+                      store_account_ids:
+                        type: array
+                        items: { type: string }
+                        description: "The accounts of the stores whose orders are counted. Stores that were turned off aren't. A website whose tracking was stopped still is, for the orders its tag had sent."
+                      orders_missing:
+                        type: array
+                        items: { $ref: "#/components/schemas/Days" }
+                        description: Days on which a store sold something and no order is stored, so this answer is short of them.
+                      cut_short:
+                        type: array
+                        items: { type: string, enum: [campaigns, ad_sets, ads] }
+                        description: |
+                          Which lists were too long. Orders are matched to the first 200 campaigns, 200 ad sets and 500 ads, most spent first. When there are more, the rest are named here. Campaigns left out aren't in `campaigns`, though their platform's `spend` and claims include them, and an order one of them brought is in `unmatched` or in a channel. Ask for fewer days to have fewer of them.
+              example:
+                data:
+                  store: { orders: 90, revenue: 17100 }
+                  platforms:
+                    - platform: example_ads
+                      spend: 1250.5
+                      orders: 34
+                      revenue: 6460
+                      roas: 5.17
+                      platform_purchases: 41
+                      platform_revenue: 4751.9
+                      platform_roas: 3.8
+                      unmatched: { orders: 4, revenue: 760 }
+                      campaigns:
+                        - { campaign_id: "120210000000000001", campaign_name: Winter sale, spend: 1250.5, orders: 30, revenue: 5700, roas: 4.56, platform_purchases: 41, platform_revenue: 4751.9, platform_roas: 3.8 }
+                  channels:
+                    - { channel: direct, orders: 40, revenue: 7600 }
+                  unavailable_platforms: { orders: 16, revenue: 3040 }
+                  orders_unconverted: { orders: 0 }
+                currency: SAR
+                since: "2026-12-01"
+                until: "2026-12-07"
+                data_updated_at: "2026-12-22T09:14:00Z"
+                excluded_platforms: [other_ads]
+                not_synced: []
+                next_cursor: null
+                model: last_click
+                store_account_ids: [acc_Lm5cW8nJs1DgV4pe]
+                orders_missing: []
+                cut_short: []
+        "400":
+          description: The request is wrong.
+          headers: *maybe_known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                invalid_request: { $ref: "#/components/examples/invalid_request" }
+                unknown_parameter: { $ref: "#/components/examples/unknown_parameter" }
+                brand_id_required: { $ref: "#/components/examples/brand_id_required" }
+                invalid_date_range: { $ref: "#/components/examples/invalid_date_range" }
+                too_many_orders: { $ref: "#/components/examples/too_many_orders" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/BrandNotFound" }
+        "409":
+          description: This brand has no such data.
+          headers: *known
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                store_not_connected: { $ref: "#/components/examples/store_not_connected" }
+                attribution_not_enabled: { $ref: "#/components/examples/attribution_not_enabled" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/UnavailableOrCurrency" }
+
+  /oauth/authorize:
+    get:
+      operationId: authorize
+      tags: [Sign-in]
+      summary: Ask a person to connect your app
+      description: |
+        A page, not a call: open it in the person's browser. It asks them to sign in, choose a workspace and its brands, and approve.
+
+        When they approve they are sent to `redirect_uri` with `code` and your `state`. When they decline, with `error=access_denied`, `error_description` and your `state`. Check that `state` is the one you sent.
+
+        When the request itself is wrong nobody is sent back: the page says what is wrong.
+      security: []
+      parameters:
+        - { name: client_id, in: query, required: true, description: Your app's id., schema: { type: string } }
+        - { name: redirect_uri, in: query, required: true, description: Where to send the person afterwards. Exactly as it is registered for your app., schema: { type: string } }
+        - { name: response_type, in: query, required: true, description: Always `code`., schema: { type: string, const: code } }
+        - { name: code_challenge, in: query, required: true, description: "The SHA-256 of your `code_verifier`, in base64url without padding: 43 characters.", schema: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" } }
+        - { name: code_challenge_method, in: query, required: true, description: Always `S256`., schema: { type: string, const: S256 } }
+        - { name: scope, in: query, description: "The scopes you need, separated by spaces, among those your app is registered for. `brands:read` is always added, so it is all you get when you leave this out.", schema: { type: string } }
+        - { name: state, in: query, description: "Anything unguessable that ties the answer to this person's session with you. You get it back unchanged. Always send one.", schema: { type: string } }
+        - { name: response_mode, in: query, description: "How `code` comes back: in the address after `?`, after `#`, or posted as a form.", schema: { type: string, enum: [query, fragment, form_post], default: query } }
+      responses:
+        "200": { description: The approval page. }
+        "302": { description: "To the sign-in page first, when the person isn't signed in." }
+        "400": { description: "A page saying that the request is wrong: a parameter is missing, or `redirect_uri` or `scope` isn't one your app is registered for." }
+        "401": { description: "A page saying that the app can't be used: `client_id` is unknown or the app is suspended." }
+
+  /oauth/token:
+    post:
+      operationId: createToken
+      tags: [Sign-in]
+      summary: Exchange a code, or refresh
+      description: |
+        Gives a new access token and refresh token, for a `code` or for a refresh token. See "Staying connected" for what happens to the old refresh token.
+
+        An app with a secret must send it, as `client_secret` or with `client_id` in HTTP Basic authentication.
+
+        Limits: 30 a minute for the app. For an app without a secret: 300 a minute for the app, and 5 a minute for each person. Calls that don't prove they are your app's, by its secret or by a live code or refresh token, count for the address they come from instead: 60 a minute from one address. Over a limit the answer is 429 `temporarily_unavailable`: wait the seconds in `Retry-After`, and keep your tokens.
+
+        A request that can't be read at all is a 400 without a body.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/CodeExchange"
+                - $ref: "#/components/schemas/TokenRefresh"
+      responses:
+        "200":
+          description: The new tokens. Save both.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Tokens" }
+        "400":
+          description: The code, refresh token or request can't be used.
+          headers: &oauth_error
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            WWW-Authenticate: { $ref: "#/components/headers/Authenticate" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OauthError" }
+              examples:
+                invalid_grant: { $ref: "#/components/examples/oauth_invalid_grant" }
+                invalid_request: { $ref: "#/components/examples/oauth_invalid_request" }
+                invalid_scope: { $ref: "#/components/examples/oauth_invalid_scope" }
+                unsupported_grant_type: { $ref: "#/components/examples/oauth_unsupported_grant_type" }
+        "401":
+          description: The app isn't recognised, or is suspended.
+          headers: *oauth_error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OauthError" }
+              examples:
+                invalid_client: { $ref: "#/components/examples/oauth_invalid_client" }
+                unauthorized_client: { $ref: "#/components/examples/oauth_unauthorized_client" }
+        "429":
+          description: Too many token requests.
+          headers:
+            Cache-Control: { $ref: "#/components/headers/CacheControl" }
+            Retry-After: { $ref: "#/components/headers/RetryAfter" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OauthError" }
+              examples:
+                temporarily_unavailable: { $ref: "#/components/examples/oauth_temporarily_unavailable" }
+
+  /oauth/revoke:
+    post:
+      operationId: revokeToken
+      tags: [Sign-in]
+      summary: Disconnect
+      description: |
+        Ends the whole connection the token belongs to: every access and refresh token of it stops at once, and the person has to approve your app again. Use it when someone disconnects your app on your side, and for nothing else.
+
+        A token that is unknown, expired or already retired ends nothing, and is answered the same way.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [token, client_id]
+              properties:
+                token: { type: string, description: An access token or refresh token of the connection. }
+                token_type_hint: { type: string, enum: [access_token, refresh_token], description: Which of the two it is. Optional. }
+                client_id: { type: string, description: Your app's id. }
+                client_secret: { type: string, description: "Your app's secret, if it has one." }
+      responses:
+        "200":
+          description: Done, or there was nothing to end. The body is an empty object.
+          content:
+            application/json:
+              schema: { type: object, properties: {} }
+        "403":
+          description: The token isn't your app's, or your app's id or secret is wrong. Nothing ended.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OauthError" }
+              examples:
+                unauthorized_client: { $ref: "#/components/examples/oauth_revoke_refused" }
+
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      description: Authorization code with PKCE (`S256`), required for every app. Access tokens last one hour.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://api.adfunnl.com/oauth/authorize
+          tokenUrl: https://api.adfunnl.com/oauth/token
+          refreshUrl: https://api.adfunnl.com/oauth/token
+          scopes:
+            brands:read: Brands, their connected accounts and how fresh their data is. Part of every connection.
+            reports:read: Spend, results, revenue and ROAS by day, platform or audience.
+            campaigns:read: Campaigns, ad sets, ads and their pictures, with results.
+            store:read: Store sales, products and what brought the orders. Nothing about buyers.
+
+  parameters:
+    BrandId:
+      name: brand_id
+      in: query
+      required: true
+      description: A brand's `id`, from `/v1/brands`.
+      schema: { type: string }
+    CampaignId:
+      name: campaign_id
+      in: query
+      required: true
+      description: A `campaign_id` from `/v1/campaigns`. One of the brand's campaigns that had nothing in these days gives an empty list.
+      schema: { type: string }
+    Since:
+      name: since
+      in: query
+      required: true
+      description: The first day, like `2026-12-01`. Not in the future.
+      schema: { type: string, format: date }
+    Until:
+      name: until
+      in: query
+      required: true
+      description: The last day, included. One in the future becomes today.
+      schema: { type: string, format: date }
+    AccountId:
+      name: account_id
+      in: query
+      description: "Only this account, by its `id` from `/v1/accounts`. It has to be one with the figures asked for. A store's account has no campaigns: in `/v1/campaigns` it is `invalid_platform`. In reports, a store's account with a metric that comes from ads, or the reverse, is `invalid_metrics`. A `campaign_id` is never found in a store's account."
+      schema: { type: string }
+    Platform:
+      name: platform
+      in: query
+      description: "Only these platforms, separated by commas, by the names in the brand's `platforms`. One this endpoint has no figures from is `invalid_platform`. Reports have figures from ad platforms and from stores. There, asking only for stores with a metric that comes from ads, or the reverse, is `invalid_metrics`. The usual `metrics` come from ads, so for a store name `store_revenue` or `store_orders`."
+      style: form
+      explode: false
+      schema: { type: array, minItems: 1, items: { type: string } }
+    ListMetrics:
+      name: metrics
+      in: query
+      description: Which figures, separated by commas. Rows have them in this order, after what the row is about.
+      style: form
+      explode: false
+      schema:
+        type: array
+        minItems: 1
+        default: [spend, impressions, clicks, purchases, revenue, roas]
+        items:
+          type: string
+          enum: [spend, impressions, clicks, ctr, cpc, cpm, reach, frequency, conversions, purchases, revenue, roas, cost_per_purchase, leads, cost_per_lead, messages_started, cost_per_message, add_to_cart, initiate_checkout, video_views, installs]
+    ByDay:
+      name: group_by
+      in: query
+      description: Send `day` for a row for each item and day. Leave it out for one row an item.
+      schema: { type: string, enum: [day] }
+    Limit:
+      name: limit
+      in: query
+      description: Rows on a page. It may be different on each page.
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: The `next_cursor` of the page before. Send every other parameter as it was. Leave it out for the first page.
+      schema: { type: string }
+
+  headers:
+    CacheControl:
+      required: true
+      description: "Always `no-store`: answers aren't to be cached on the way."
+      schema: { type: string, const: no-store }
+    RequestId:
+      required: true
+      description: The id of this call, the same as `request_id` in an error.
+      schema: { type: string, format: uuid }
+    RateLimitLimit:
+      required: true
+      description: The limit these headers are about, in requests a minute for this connection.
+      schema: { type: integer }
+    RateLimitRemaining:
+      required: true
+      description: How many requests are left of it.
+      schema: { type: integer, minimum: 0 }
+    RateLimitReset:
+      required: true
+      description: Seconds until the oldest request stops counting and `RateLimit-Remaining` starts to rise. Not when all of it is back.
+      schema: { type: integer, minimum: 1 }
+    RateLimitLimitIfKnown:
+      description: The limit these headers are about, in requests a minute for this connection. On a 429, the limit that was reached. Not sent when the call failed before the connection was known.
+      schema: { type: integer }
+    RateLimitRemainingIfKnown:
+      description: How many requests are left of it. On a 429 it can be above 0, when the call costs more than that.
+      schema: { type: integer, minimum: 0 }
+    RateLimitResetIfKnown:
+      description: Seconds until the oldest request stops counting and `RateLimit-Remaining` starts to rise. On a 429, the same as `Retry-After`.
+      schema: { type: integer, minimum: 1 }
+    RetryAfter:
+      required: true
+      description: Wait this many seconds, then try again.
+      schema: { type: integer, minimum: 1 }
+    RetryAfterIfKnown:
+      description: Wait this many seconds, then try again. Not sent when we can't tell how long.
+      schema: { type: integer, minimum: 1 }
+    Authenticate:
+      required: true
+      description: Says that a bearer token or a recognised app is needed.
+      schema: { type: string }
+
+  responses:
+    Unauthorized:
+      description: The access token is missing or can't be used.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        X-Request-Id: { $ref: "#/components/headers/RequestId" }
+        WWW-Authenticate: { $ref: "#/components/headers/Authenticate" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            invalid_token: { $ref: "#/components/examples/invalid_token" }
+    Forbidden:
+      description: The connection may not make this call.
+      headers: *known
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            missing_scope: { $ref: "#/components/examples/missing_scope" }
+            plan_required: { $ref: "#/components/examples/plan_required" }
+            app_suspended: { $ref: "#/components/examples/app_suspended" }
+    ForbiddenOrPlatform:
+      description: The connection may not make this call, or the platform isn't available here.
+      headers: *known
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            missing_scope: { $ref: "#/components/examples/missing_scope" }
+            plan_required: { $ref: "#/components/examples/plan_required" }
+            app_suspended: { $ref: "#/components/examples/app_suspended" }
+            platform_not_available: { $ref: "#/components/examples/platform_not_available" }
+    BrandNotFound:
+      description: No such brand.
+      headers: *known
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            brand_not_found: { $ref: "#/components/examples/brand_not_found" }
+    AccountNotFound:
+      description: No such brand or account.
+      headers: *known
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            brand_not_found: { $ref: "#/components/examples/brand_not_found" }
+            account_not_found: { $ref: "#/components/examples/account_not_found" }
+    CampaignNotFound:
+      description: No such brand, account or campaign.
+      headers: *known
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            brand_not_found: { $ref: "#/components/examples/brand_not_found" }
+            account_not_found: { $ref: "#/components/examples/account_not_found" }
+            campaign_not_found: { $ref: "#/components/examples/campaign_not_found" }
+    RateLimited:
+      description: Over a limit. Wait the seconds in `Retry-After`.
+      headers:
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        X-Request-Id: { $ref: "#/components/headers/RequestId" }
+        RateLimit-Limit: { $ref: "#/components/headers/RateLimitLimitIfKnown" }
+        RateLimit-Remaining: { $ref: "#/components/headers/RateLimitRemainingIfKnown" }
+        RateLimit-Reset: { $ref: "#/components/headers/RateLimitResetIfKnown" }
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/RateLimitError" }
+          examples:
+            rate_limited: { $ref: "#/components/examples/rate_limited" }
+    InternalError:
+      description: Something went wrong on our side.
+      headers: *maybe_known
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            internal_error: { $ref: "#/components/examples/internal_error" }
+    Unavailable:
+      description: It can't be answered right now.
+      headers: &unavailable
+        Cache-Control: { $ref: "#/components/headers/CacheControl" }
+        X-Request-Id: { $ref: "#/components/headers/RequestId" }
+        RateLimit-Limit: { $ref: "#/components/headers/RateLimitLimitIfKnown" }
+        RateLimit-Remaining: { $ref: "#/components/headers/RateLimitRemainingIfKnown" }
+        RateLimit-Reset: { $ref: "#/components/headers/RateLimitResetIfKnown" }
+        Retry-After: { $ref: "#/components/headers/RetryAfterIfKnown" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            query_timeout: { $ref: "#/components/examples/query_timeout" }
+            limiter_unavailable: { $ref: "#/components/examples/limiter_unavailable" }
+            sample_not_ready: { $ref: "#/components/examples/sample_not_ready" }
+    UnavailableOrCurrency:
+      description: It can't be answered right now, or its amounts can't be converted.
+      headers: *unavailable
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            query_timeout: { $ref: "#/components/examples/query_timeout" }
+            limiter_unavailable: { $ref: "#/components/examples/limiter_unavailable" }
+            sample_not_ready: { $ref: "#/components/examples/sample_not_ready" }
+            currency_unavailable: { $ref: "#/components/examples/currency_unavailable" }
+
+  schemas:
+    NextCursor:
+      type: [string, "null"]
+      description: Send it as `cursor` for the next page. Null on the last one.
+    ExcludedPlatforms:
+      type: array
+      items: { type: string }
+      description: Platforms this brand has connected in AdFunnl that aren't available here. They are in no row and no total.
+    Brand:
+      type: object
+      required: [id, name, currency, platforms, excluded_platforms]
+      properties:
+        id: { type: string, pattern: "^br_[A-Za-z0-9]{16}$", description: "Send it as `brand_id`." }
+        name: { type: string }
+        currency: { type: string, pattern: "^[A-Z]{3}$", description: "The currency every amount about this brand is in. The business can change it." }
+        platforms:
+          type: array
+          items: { type: string }
+          description: The connected platforms you can read here.
+        excluded_platforms: { $ref: "#/components/schemas/ExcludedPlatforms" }
+    Account:
+      type: object
+      required: [id, name, platform, currency, timezone, active, data_updated_at]
+      properties:
+        id: { type: string, pattern: "^acc_[A-Za-z0-9]{16}$", description: "Send it as `account_id`." }
+        name: { type: string, description: "As the platform gives it. Where a platform has no names for accounts, it can be an id, a user name or a web address." }
+        platform: { type: string }
+        currency: { type: [string, "null"], description: "The account's own currency. Figures are converted from it. Null when it isn't known yet: then figures for the brand answer `currency_unavailable`." }
+        timezone: { type: [string, "null"], description: "The time zone the account's days are in, like `Asia/Riyadh`. Null when the platform doesn't say." }
+        active: { type: boolean, description: "Whether it still updates. One that doesn't keeps its past figures." }
+        data_updated_at: { type: [string, "null"], format: date-time, description: "When its last sync finished, in UTC. Null before the first." }
+    Days:
+      type: object
+      description: One run of days of one account.
+      required: [account_id, platform, since, until]
+      properties:
+        account_id: { type: string }
+        platform: { type: string }
+        since: { type: string, format: date, description: The first day. }
+        until: { type: string, format: date, description: "The last day, included." }
+
+    Figures:
+      type: object
+      description: What every answer with figures says about them.
+      required: [currency, since, until, data_updated_at, excluded_platforms, not_synced, next_cursor]
+      properties:
+        currency: { type: string, pattern: "^[A-Z]{3}$", description: The currency of every amount here. }
+        since: { type: string, format: date, description: "The first day covered. Later than you asked when the plan's history starts later." }
+        until: { type: string, format: date, description: "The last day covered. Today when you asked for a later one." }
+        data_updated_at: { type: [string, "null"], format: date-time, description: "The oldest last sync among the accounts in this answer, in UTC. Null if one of them never finished a sync, or there are none." }
+        excluded_platforms: { $ref: "#/components/schemas/ExcludedPlatforms" }
+        not_synced:
+          type: array
+          items: { $ref: "#/components/schemas/Days" }
+          description: The days no finished sync has read, for each account in this answer. Figures over them are what is known so far. Usually includes today until the day's first sync.
+        history_limited: { type: boolean, const: true, description: "Only there, and true, when the plan's history starts later than the `since` you sent." }
+    BelowCampaign:
+      type: object
+      required: [ad_data_missing]
+      properties:
+        next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        ad_data_missing:
+          type: array
+          items: { $ref: "#/components/schemas/Days" }
+          description: Days on which the campaign ran and nothing below it is stored, so these rows add up to less than the campaign. A day with only some of its ads stored isn't named.
+
+    ReportRow:
+      description: What the row is about, by `group_by`, and then the metrics you asked for. Nothing else is in it.
+      allOf:
+        - type: object
+          properties:
+            day: { type: string, format: date }
+            platform: { type: string }
+            age: { type: [string, "null"], description: "An age range. Null, here and in the other splits, is what the platform couldn't place." }
+            gender: { type: [string, "null"] }
+            device: { type: [string, "null"] }
+            device_os: { type: [string, "null"] }
+            placement: { type: [string, "null"] }
+            publisher_platform: { type: [string, "null"] }
+            region: { type: [string, "null"], description: "Comes with `country`, as two countries can have regions of the same name." }
+            country: { type: [string, "null"], description: "In capitals, normally a two-letter code. Also in rows by region." }
+        - $ref: "#/components/schemas/ReportFigures"
+        - $ref: "#/components/schemas/StoreFigures"
+    ReportFigures:
+      type: object
+      description: Every one can be null, when it isn't known for what the row is about.
+      properties:
+        spend: { type: [number, "null"], description: What the ads cost. }
+        impressions: { type: [number, "null"], description: Times the ads were shown. }
+        clicks: { type: [number, "null"], description: "Clicks, as each platform counts them." }
+        ctr: { type: [number, "null"], description: "Clicks for each 100 impressions: 1.5 is 1.5%." }
+        cpc: { type: [number, "null"], description: Spend for each click. }
+        cpm: { type: [number, "null"], description: "Spend for each 1,000 impressions." }
+        reach: { type: [number, "null"], description: "People reached. Often counts someone more than once: see \"Reading the figures\"." }
+        frequency: { type: [number, "null"], description: "`impressions` for each of `reach`: too low when `reach` counts people more than once, too high when the figure holds platforms that give no reach." }
+        conversions: { type: [number, "null"], description: "The conversions a platform reports, of any kind it counts. Can have decimals." }
+        purchases: { type: [number, "null"], description: "Purchases the platform claims. Can have decimals." }
+        revenue: { type: [number, "null"], description: What those purchases were worth by the platform's own claim. Not the store's revenue. }
+        roas: { type: [number, "null"], description: "`revenue` for each unit of `spend`." }
+        cost_per_purchase: { type: [number, "null"], description: Spend for each purchase. }
+        leads: { type: [number, "null"], description: People who left their details. }
+        cost_per_lead: { type: [number, "null"], description: Spend for each lead. }
+        messages_started: { type: [number, "null"], description: Conversations people started. }
+        cost_per_message: { type: [number, "null"], description: Spend for each conversation. }
+        add_to_cart: { type: [number, "null"], description: Times something was added to a cart. }
+        initiate_checkout: { type: [number, "null"], description: Times a checkout was started. }
+        video_views: { type: [number, "null"], description: "Video views, as each platform counts them." }
+        installs: { type: [number, "null"], description: App installs. }
+    StoreFigures:
+      type: object
+      properties:
+        store_revenue: { type: [number, "null"], description: "What the brand's stores sold, by their daily totals. Not to be added to `revenue`: it is the same orders." }
+        store_orders: { type: [number, "null"], description: Orders in those stores. }
+    ListFigures:
+      type: object
+      description: The metrics you asked for, and only those. A type without null is never null in a list.
+      properties:
+        spend: { type: number, description: What the ads cost. }
+        impressions: { type: number, description: Times the ads were shown. }
+        clicks: { type: number, description: "Clicks, as each platform counts them." }
+        ctr: { type: [number, "null"], description: "Clicks for each 100 impressions: 1.5 is 1.5%." }
+        cpc: { type: [number, "null"], description: Spend for each click. }
+        cpm: { type: [number, "null"], description: "Spend for each 1,000 impressions." }
+        reach: { type: [number, "null"], description: "People reached. Often counts someone more than once: see \"Reading the figures\"." }
+        frequency: { type: [number, "null"], description: "`impressions` for each of `reach`: too low when `reach` counts people more than once." }
+        conversions: { type: number, description: "The conversions a platform reports, of any kind it counts. Can have decimals." }
+        purchases: { type: number, description: "Purchases the platform claims. Can have decimals." }
+        revenue: { type: [number, "null"], description: What those purchases were worth by the platform's own claim. Not the store's revenue. }
+        roas: { type: [number, "null"], description: "`revenue` for each unit of `spend`." }
+        cost_per_purchase: { type: [number, "null"], description: Spend for each purchase. }
+        leads: { type: number, description: People who left their details. }
+        cost_per_lead: { type: [number, "null"], description: Spend for each lead. }
+        messages_started: { type: [number, "null"], description: Conversations people started. }
+        cost_per_message: { type: [number, "null"], description: Spend for each conversation. }
+        add_to_cart: { type: [number, "null"], description: Times something was added to a cart. }
+        initiate_checkout: { type: [number, "null"], description: Times a checkout was started. }
+        video_views: { type: number, description: "Video views, as each platform counts them." }
+        installs: { type: [number, "null"], description: App installs. }
+
+    InCampaign:
+      type: object
+      required: [campaign_id, campaign_name, platform, account_id]
+      properties:
+        day: { type: string, format: date, description: With `group_by=day` only. }
+        campaign_id: { type: string, description: The platform's own id. }
+        campaign_name: { type: [string, "null"], description: Null when it has none stored. }
+        platform: { type: string }
+        account_id: { type: string, description: The account it is in. Two accounts can have the same campaign id. }
+    Campaign:
+      allOf:
+        - $ref: "#/components/schemas/InCampaign"
+        - type: object
+          required: [objective]
+          properties:
+            objective: { type: [string, "null"], description: "What the campaign is for, in the platform's own words. Null when the platform didn't say." }
+        - $ref: "#/components/schemas/ListFigures"
+    AdSet:
+      allOf:
+        - $ref: "#/components/schemas/InCampaign"
+        - type: object
+          required: [ad_set_id, ad_set_name]
+          properties:
+            ad_set_id: { type: string, description: The platform's own id. }
+            ad_set_name: { type: [string, "null"] }
+        - $ref: "#/components/schemas/ListFigures"
+    Ad:
+      allOf:
+        - $ref: "#/components/schemas/InCampaign"
+        - type: object
+          required: [ad_id, ad_name, ad_set_id, ad_set_name, thumbnail_url]
+          properties:
+            ad_id: { type: string, description: The platform's own id. }
+            ad_name: { type: [string, "null"] }
+            ad_set_id: { type: [string, "null"], description: Null when the platform didn't say. }
+            ad_set_name: { type: [string, "null"] }
+            thumbnail_url: { type: [string, "null"], format: uri, description: "A picture of the ad, as the platform gave it at some past sync. Many of these links stop working after a day or more, so fetch it soon and expect it to fail. Null when there is none." }
+        - $ref: "#/components/schemas/ListFigures"
+
+    StoreSales:
+      type: object
+      required: [store_revenue, store_orders]
+      properties:
+        day: { type: string, format: date, description: With `group_by=day` only. }
+        store_revenue: { type: [number, "null"], description: "What the brand's stores sold, by their daily totals. Null when these days weren't read." }
+        store_orders: { type: [number, "null"], description: Orders in those stores. Null when these days weren't read. }
+    Product:
+      type: object
+      required: [product_id, product_name, platform, account_id, units, orders, gross_revenue, refunds, net_revenue]
+      properties:
+        product_id: { type: string, description: The store's own id. }
+        product_name: { type: [string, "null"], description: "Its name now, or the one it was sold under." }
+        platform: { type: string }
+        account_id: { type: string, description: The store. }
+        units: { type: integer, description: How many were sold. }
+        orders: { type: integer, description: "How many orders it was in. An order with two products is in both rows, so don't add these up." }
+        gross_revenue: { type: number, description: Before refunds. }
+        refunds: { type: number }
+        net_revenue: { type: number, description: "`gross_revenue` less `refunds`." }
+
+    Tally:
+      type: object
+      required: [orders, revenue]
+      properties:
+        orders: { type: integer }
+        revenue: { type: number, description: After refunds. }
+    TallyIfKnown:
+      type: object
+      required: [orders, revenue]
+      properties:
+        orders: { type: [integer, "null"], description: "Null when there are none and some days weren't read or have orders missing." }
+        revenue: { type: [number, "null"], description: "After refunds. Null when `orders` is." }
+    AttributionResult:
+      type: object
+      description: The store's orders beside what the platform claims for the same spend.
+      required: [spend, orders, revenue, roas, platform_purchases, platform_revenue, platform_roas]
+      properties:
+        orders: { type: integer, description: Orders this brought to the store. }
+        revenue: { type: number, description: "What those orders were worth, after refunds." }
+        platform_purchases: { type: [number, "null"], description: The purchases the platform claims. }
+        platform_revenue: { type: [number, "null"], description: "The revenue the platform claims. Null when it doesn't report any." }
+        platform_roas: { type: [number, "null"], description: "`platform_revenue` for each unit of `spend`." }
+        roas: { type: [number, "null"], description: "The store's `revenue` for each unit of `spend`. Null when nothing was spent or that isn't known." }
+    AttributionCampaign:
+      allOf:
+        - $ref: "#/components/schemas/AttributionResult"
+        - type: object
+          required: [campaign_id, campaign_name]
+          properties:
+            campaign_id: { type: string, description: The platform's own id. }
+            campaign_name: { type: [string, "null"] }
+            spend: { type: number }
+            platform_purchases: { type: number, description: The purchases the platform claims. }
+    AttributionPlatform:
+      allOf:
+        - $ref: "#/components/schemas/AttributionResult"
+        - type: object
+          required: [platform, unmatched, campaigns]
+          properties:
+            platform: { type: string }
+            spend: { type: [number, "null"], description: "All it spent on these days. Null when that isn't known, for example when it brought orders but no account of it is connected." }
+            unmatched:
+              description: Orders the platform brought that couldn't be matched to one of its campaigns. Part of `orders`.
+              allOf: [{ $ref: "#/components/schemas/Tally" }]
+            campaigns: { type: array, items: { $ref: "#/components/schemas/AttributionCampaign" }, description: "The platform's campaigns that ran on these days, also those that brought no order. See `cut_short`." }
+    AttributionChannel:
+      type: object
+      required: [channel, orders, revenue]
+      properties:
+        channel:
+          type: string
+          examples: [whatsapp, email, organic_search, organic_social, other_paid, other, referral, direct, unknown]
+          description: |
+            `organic_search` and `organic_social` are unpaid visits from a search engine or social network, `referral` a link on another site, `direct` a visit with no link before it, `other_paid` an ad on a platform AdFunnl doesn't recognise, `other` a tagged link it doesn't recognise. `unknown` is an order with no visit recorded.
+        orders: { type: integer }
+        revenue: { type: number, description: After refunds. }
+    Attribution:
+      type: object
+      required: [store, platforms, channels, unavailable_platforms, orders_unconverted]
+      properties:
+        store:
+          description: All the orders counted.
+          allOf: [{ $ref: "#/components/schemas/TallyIfKnown" }]
+        platforms: { type: array, items: { $ref: "#/components/schemas/AttributionPlatform" }, description: "Ad platforms that spent or brought orders, highest `revenue` first." }
+        channels: { type: array, items: { $ref: "#/components/schemas/AttributionChannel" }, description: Orders no ad platform known here brought. }
+        unavailable_platforms:
+          description: "Orders brought by ad platforms that aren't available here, together. Which platform or campaign isn't said."
+          allOf: [{ $ref: "#/components/schemas/TallyIfKnown" }]
+        orders_unconverted:
+          type: object
+          required: [orders]
+          description: "Orders sent by a tag on the store's site in a currency there is no rate for. They are in none of the other figures."
+          properties:
+            orders: { type: integer }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id]
+          properties:
+            code: { type: string, description: What went wrong. Act on this. }
+            message: { type: string, description: "For you, in English. It can change." }
+            request_id: { type: string, format: uuid, description: The id of this call. }
+    RateLimitError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, request_id, limit]
+          properties:
+            code: { type: string, const: rate_limited }
+            message: { type: string }
+            request_id: { type: string, format: uuid }
+            limit:
+              type: string
+              examples: [connection_minute, connection_day, workspace_minute, app_minute, connection_in_progress, api_in_progress, bad_token_minute]
+              description: Which limit it was. The one with the longest wait when there are several.
+
+    CodeExchange:
+      type: object
+      required: [grant_type, code, redirect_uri, code_verifier, client_id]
+      properties:
+        grant_type: { type: string, const: authorization_code }
+        code: { type: string, description: "The code from your redirect address. It works once, for 10 minutes." }
+        redirect_uri: { type: string, description: The same one you sent to `/oauth/authorize`. }
+        code_verifier: { type: string, description: The random text whose SHA-256 was `code_challenge`. }
+        client_id: { type: string, description: Your app's id. }
+        client_secret: { type: string, description: "Your app's secret, if it has one." }
+    TokenRefresh:
+      type: object
+      required: [grant_type, refresh_token, client_id]
+      properties:
+        grant_type: { type: string, const: refresh_token }
+        refresh_token: { type: string, description: The newest one you were given. }
+        client_id: { type: string, description: Your app's id. }
+        client_secret: { type: string, description: "Your app's secret, if it has one." }
+        scope: { type: string, description: "Fewer scopes than the connection has, separated by spaces. The new tokens keep only these and `brands:read`. Leave it out to keep all." }
+    Tokens:
+      type: object
+      required: [access_token, token_type, expires_in, refresh_token, scope, created_at]
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer, description: "Seconds the access token lasts: 3600." }
+        refresh_token: { type: string, description: Replaces the one you had. Save it. }
+        scope: { type: string, description: "The scopes it has, separated by spaces." }
+        created_at: { type: integer, description: "When it was made, in seconds since 1970." }
+    OauthError:
+      type: object
+      required: [error, error_description]
+      properties:
+        error: { type: string, description: What went wrong. Act on this. }
+        error_description: { type: string, description: For you. }
+
+  examples:
+    invalid_request:
+      summary: The request can't be read
+      description: Its encoding, parameters or headers are broken. Fix it before you send it again.
+      value: { error: { code: invalid_request, message: "The request can't be read. Check its encoding and parameters.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    unknown_parameter:
+      summary: There is no such parameter
+      description: Check the spelling. The message names the first one that isn't known.
+      value: { error: { code: unknown_parameter, message: 'There is no parameter "compaign_id" here.', request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    invalid_limit:
+      summary: limit can't be used
+      description: Send a whole number from 1 to 200, or leave it out.
+      value: { error: { code: invalid_limit, message: limit is a whole number from 1 to 200., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    invalid_cursor:
+      summary: The cursor isn't for this request
+      description: Send a cursor only with the token's connection and the parameters it came from.
+      value: { error: { code: invalid_cursor, message: "This cursor isn't for this request. Send it with the parameters of the page it came from, or start again without it.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    cursor_expired:
+      summary: The list changed since the last page
+      description: Start again without a cursor. See "Pages" for how to avoid it.
+      value: { error: { code: cursor_expired, message: The list has changed since this cursor was made. Start it again without a cursor., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    brand_id_required:
+      summary: brand_id is missing
+      description: Read `/v1/brands` and send one of its ids.
+      value: { error: { code: brand_id_required, message: Send brand_id. GET /v1/brands lists the brands this connection can read., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    campaign_id_required:
+      summary: campaign_id is missing
+      description: Read `/v1/campaigns` and send one of its ids.
+      value: { error: { code: campaign_id_required, message: "Send campaign_id. GET /v1/campaigns lists the brand's campaigns.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    invalid_date_range:
+      summary: The days can't be used
+      description: "`since` or `until` is missing or isn't a date, they are the wrong way round, `since` is in the future, or there are too many days between them. The message says which."
+      value: { error: { code: invalid_date_range, message: "The dates can't be used: that is more than 366 days.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    invalid_metrics:
+      summary: The metrics can't be used
+      description: One doesn't exist, or can't be had for this grouping, platform or account. The message says which.
+      value: { error: { code: invalid_metrics, message: "store_revenue can't be grouped by platform, only by day or not at all.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    invalid_group_by:
+      summary: group_by can't be used
+      description: Send one of the values this endpoint has.
+      value: { error: { code: invalid_group_by, message: "group_by is day, or left out.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    invalid_platform:
+      summary: There are no such figures from this platform
+      description: "It isn't a platform, or has none of the figures this endpoint gives. That goes for the platform of the `account_id` you sent as well. Use the names in the brand's `platforms`."
+      value: { error: { code: invalid_platform, message: 'There are no figures here from a platform "example".', request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    too_many_orders:
+      summary: Too many orders for one call
+      description: Ask for fewer days and add the answers up.
+      value: { error: { code: too_many_orders, message: "There are more than 50000 orders in these days, the most one call can read. Ask for fewer days.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    invalid_token:
+      summary: The access token can't be used
+      description: "It is missing, expired or unknown, or its connection ended or may not be used now. Refresh once. If that is refused, do what \"Staying connected\" says."
+      value: { error: { code: invalid_token, message: "Send a valid access token in the Authorization header: Bearer <token>.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    missing_scope:
+      summary: The connection doesn't have this scope
+      description: Trying again won't help. Send the person to approve your app again, with the scope this endpoint needs.
+      value: { error: { code: missing_scope, message: "This needs the store:read permission, which this connection doesn't have.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    plan_required:
+      summary: The workspace's plan doesn't include the API
+      description: The connection stays and works again once the workspace is on a paid plan. Keep the tokens, keep refreshing them, and tell the person.
+      value: { error: { code: plan_required, message: "This workspace's plan doesn't include the API.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    app_suspended:
+      summary: Your app is suspended
+      description: It is for every connection of your app. Contact us.
+      value: { error: { code: app_suspended, message: This app is suspended., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    platform_not_available:
+      summary: This platform isn't available here
+      description: Leave it out. The answer is the same whether or not the brand has it.
+      value: { error: { code: platform_not_available, message: "Data from other_ads isn't available through the API.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    brand_not_found:
+      summary: No such brand
+      description: It doesn't exist, was archived, wasn't approved, or the person can no longer see it. Read `/v1/brands` again.
+      value: { error: { code: brand_not_found, message: No brand with this id is available to this connection., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    account_not_found:
+      summary: No such account
+      description: The brand has no such account, or it is on a platform that isn't available here.
+      value: { error: { code: account_not_found, message: No account with this id is available for this brand., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    campaign_not_found:
+      summary: No such campaign
+      description: "The brand has no such campaign, or none in the `account_id` or `platform` you sent."
+      value: { error: { code: campaign_not_found, message: No campaign with this id is available for this brand., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    not_found:
+      summary: Nothing at this address
+      description: The path is wrong, or the method isn't GET.
+      value: { error: { code: not_found, message: "There is nothing at this address. The API is read only: use GET.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    store_not_connected:
+      summary: No store to read
+      description: The brand has no store connected with this data, or only ones that aren't available here.
+      value: { error: { code: store_not_connected, message: This brand has no connected store that can be read here., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    products_not_available:
+      summary: The store keeps no product sales
+      description: Sales by product aren't known for this kind of store.
+      value: { error: { code: products_not_available, message: "This brand's store keeps no product sales.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    attribution_not_enabled:
+      summary: Attribution is off
+      description: The person can turn it on in AdFunnl, if it covers their kind of store.
+      value: { error: { code: attribution_not_enabled, message: "This brand's store has no order attribution: it is turned off, or the version this workspace has doesn't cover this kind of store. See the Attribution page in the app.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    rate_limited:
+      summary: Over a limit
+      description: Wait the seconds in `Retry-After`, then make the same call again.
+      value: { error: { code: rate_limited, message: "Too many calls: over connection_minute. Try again in 12 s.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11, limit: connection_minute } }
+    internal_error:
+      summary: Something went wrong on our side
+      description: Try again once, a little later. If it goes on, tell us the `request_id`.
+      value: { error: { code: internal_error, message: Something went wrong on our side. Please try again., request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    query_timeout:
+      summary: It took too long
+      description: A call has 20 seconds. Ask for fewer days, one account, or less detail.
+      value: { error: { code: query_timeout, message: "This took too long to read. Ask for less, or try again.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    limiter_unavailable:
+      summary: The API is closed for a moment
+      description: Try again after a few seconds, and wait longer each time.
+      value: { error: { code: limiter_unavailable, message: "The API can't take calls right now. Try again in a moment.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    sample_not_ready:
+      summary: The sample data isn't there yet
+      description: Only in a developer's sample workspace. The data is made on the first call after a long quiet time. Wait the seconds in `Retry-After`, then try again.
+      value: { error: { code: sample_not_ready, message: "The sample data is being prepared, which takes a minute. If this goes on, look at Sample data in the developer portal.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    currency_unavailable:
+      summary: The amounts can't be converted
+      description: Exchange rates can't be read right now, or one of the accounts has no known currency or one without a rate. The message says which. Only the first goes away by itself. For the others, leave that account out with `account_id` or `platform` where the endpoint has them.
+      value: { error: { code: currency_unavailable, message: "The amounts can't be given in one currency: exchange rates can't be read right now.", request_id: 5f0c1c0e-7d0b-4a55-9a43-1f6f0f3b8a11 } }
+    oauth_invalid_grant:
+      summary: The code or refresh token can't be used
+      description: "It is wrong, used, expired, for another app or redirect address, or its connection ended or may not be used now. For a refresh, read your stored refresh token again first: if it has changed, another worker was first, so use the new one. Only if it is still the one you sent, ask the person to connect again."
+      value: { error: invalid_grant, error_description: "The provided authorization grant is invalid, expired, revoked, does not match the redirection URI used in the authorization request, or was issued to another client." }
+    oauth_invalid_request:
+      summary: Something is missing
+      description: The text says which field.
+      value: { error: invalid_request, error_description: "Missing required parameter: code_verifier." }
+    oauth_invalid_scope:
+      summary: A refresh can't add scopes
+      description: Send the person to `/oauth/authorize` for more.
+      value: { error: invalid_scope, error_description: "The requested scope is invalid, unknown, or malformed." }
+    oauth_unsupported_grant_type:
+      summary: Another grant_type
+      description: Only `authorization_code` and `refresh_token` can be used.
+      value: { error: unsupported_grant_type, error_description: The authorization grant type is not supported by the authorization server. }
+    oauth_invalid_client:
+      summary: The app isn't recognised
+      description: The client id is wrong, or the secret is wrong or missing.
+      value: { error: invalid_client, error_description: "Client authentication failed due to unknown client, no client authentication included, or unsupported authentication method." }
+    oauth_unauthorized_client:
+      summary: The app is suspended
+      description: Keep the tokens and contact us.
+      value: { error: unauthorized_client, error_description: The client is not authorized to perform this request using this method. }
+    oauth_temporarily_unavailable:
+      summary: Too many token requests
+      description: Wait the seconds in `Retry-After`. The code or refresh token still works.
+      value: { error: temporarily_unavailable, error_description: Too many token requests. Try again in 12 s. }
+    oauth_revoke_refused:
+      summary: Not this app's token
+      description: Nothing ended.
+      value: { error: unauthorized_client, error_description: You are not authorized to revoke this token }

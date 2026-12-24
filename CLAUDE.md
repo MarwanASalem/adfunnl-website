@@ -92,3 +92,11 @@ Arabic twin exists. The sitemap is generated from the pages on disk
   Cairo, never a locale-driven font swap.
 - Media-buying and technical terms stay in English, lightly. The glossary is
   section 7 of `docs/voice.md`. Read it before writing any Arabic.
+
+## Developer docs (`/developers`)
+
+English only: the one part of the site without an Arabic twin (`<Layout englishOnly>`).
+Everything in `src/content/developers/` and `public/developers/openapi.yaml` is
+written by the app repository. Change the text there (`api/openapi/`), then run
+`bin/rails "public_api:docs[<this folder>]"` in its `api/` and commit the result
+here. Only the pages in `src/pages/developers/` are edited in this repository.

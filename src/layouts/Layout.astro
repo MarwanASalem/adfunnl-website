@@ -28,6 +28,9 @@ interface Props {
   /** Ads landing pages: the logo and nothing else, no menu, no footer links,
       so the only things to do are fill the form or leave. */
   bare?: boolean;
+  /** Pages with no Arabic twin (the developer docs): the language switch
+      goes to the Arabic home page, and no Arabic address is declared. */
+  englishOnly?: boolean;
   /** Pages whose address carries a secret (the /meeting link's token): no
       Google Tag Manager, ad pixels, site events or first-visit tracking, and
       no referrer sent onwards, so the address never reaches a third party. */
@@ -50,6 +53,7 @@ const {
   bare = false,
   untracked = false,
   lightTop = false,
+  englishOnly = false,
 } = Astro.props;
 
 const APP_URL = "https://app.adfunnl.com";
@@ -67,7 +71,7 @@ const toAr = (href: string) =>
 /** Internal link in the current locale. */
 const L = (href: string) => (ar ? toAr(href) : href);
 const enHref = basePath;
-const arHref = toAr(basePath);
+const arHref = englishOnly ? "/ar" : toAr(basePath);
 
 // ── Nav and footer copy ────────────────────────────────────────────────
 // Arabic keeps media-buying terms and the persona names in English, see the
@@ -328,7 +332,7 @@ const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": grap
     <link rel="canonical" href={canonical} />
 
     <link rel="alternate" hreflang="en" href={abs(enHref)} />
-    <link rel="alternate" hreflang="ar" href={abs(arHref)} />
+    {!englishOnly && <link rel="alternate" hreflang="ar" href={abs(arHref)} />}
     <link rel="alternate" hreflang="x-default" href={abs(enHref)} />
 
     <meta property="og:site_name"   content="AdFunnl" />

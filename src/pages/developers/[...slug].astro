@@ -1,0 +1,65 @@
+---
+import { render } from "astro:content";
+import DocsShell from "../../components/DocsShell.astro";
+import { asMarkdown, docPages } from "../../lib/developer-docs";
+
+export async function getStaticPaths() {
+  const pages = await docPages();
+  return pages.map((page, i) => ({ params: { slug: page.id }, props: { page, pages, before: pages[i - 1], after: pages[i + 1] } }));
+}
+const { page, pages, before, after } = Astro.props;
+const { Content, headings } = await render(page);
+const call = page.data.summary.match(/^`(.+)`$/)?.[1];
+const onPage = headings.filter((h) => h.depth === 2);
+const description = call ? `${page.data.title} with the AdFunnl API: ${call}. Parameters, fields, an example and every error.` : page.data.summary;
+---
+<DocsShell title={page.data.title} seoTitle={`${page.data.title} · AdFunnl API`} {description} {pages} current={page.id}>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <h1 class="font-display text-3xl font-bold tracking-tight text-zinc-900">{page.data.title}</h1>
+    <button type="button" data-copy-page={asMarkdown(page)} aria-live="polite"
+      class="rounded-lg border border-zinc-200 px-3 py-1.5 text-ui font-medium text-zinc-700 transition hover:bg-zinc-50">Copy page</button>
+  </div>
+  {call ? <p class="mt-3"><code class="ident break-all rounded-md bg-brand-50 px-2 py-1 text-ui text-brand-800">{call}</code></p>
+        : <p class="mt-3 text-base text-zinc-600">{page.data.summary}</p>}
+  {onPage.length > 2 && (
+    <nav aria-label="On this page" class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-ui">
+      {onPage.map((h) => <a href={`#${h.slug}`} class="text-brand-700 hover:underline">{h.text}</a>)}
+    </nav>
+  )}
+  <article class="docs-prose mt-8"><Content /></article>
+  <nav aria-label="Next pages" class="mt-12 flex justify-between gap-4 border-t border-zinc-100 pt-5 text-ui font-medium text-brand-700">
+    <span>{before && <a class="hover:underline" href={`/developers/${before.id}`}>← {before.data.title}</a>}</span>
+    <span class="text-end">{after && <a class="hover:underline" href={`/developers/${after.id}`}>{after.data.title} →</a>}</span>
+  </nav>
+</DocsShell>
+
+<script>
+  const say = (button: HTMLButtonElement, word: string) => {
+    const was = button.dataset.label ?? (button.dataset.label = button.textContent ?? "");
+    button.textContent = word;
+    setTimeout(() => { button.textContent = was; }, 1600);
+  };
+  const copy = (button: HTMLButtonElement, value: string) =>
+    navigator.clipboard.writeText(value).then(() => say(button, "Copied"), () => say(button, "Couldn't copy"));
+
+  document.querySelectorAll<HTMLButtonElement>("[data-copy-page]").forEach((b) => b.addEventListener("click", () => copy(b, b.dataset.copyPage ?? "")));
+  document.querySelectorAll<HTMLPreElement>(".docs-prose pre").forEach((pre) => {
+    const box = document.createElement("div");
+    const button = document.createElement("button");
+    const code = pre.innerText;
+    box.className = "docs-code";
+    button.type = "button";
+    button.textContent = "Copy";
+    button.addEventListener("click", () => copy(button, code));
+    pre.replaceWith(box);
+    box.append(pre, button);
+  });
+  // A wide table scrolls by itself, not the page.
+  document.querySelectorAll<HTMLTableElement>(".docs-prose table").forEach((table) => {
+    const box = document.createElement("div");
+    box.className = "docs-table";
+    box.tabIndex = 0;
+    table.replaceWith(box);
+    box.append(table);
+  });
+</script>

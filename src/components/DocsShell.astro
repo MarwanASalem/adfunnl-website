@@ -1,0 +1,25 @@
+---
+// The frame of every developer docs page: the page list beside the text, or
+// folded above it on phones.
+import Layout from "../layouts/Layout.astro";
+import DocsNav from "./DocsNav.astro";
+import type { DocPage } from "../lib/developer-docs";
+
+interface Props { title: string; seoTitle: string; description: string; pages: DocPage[]; current?: string }
+const { title, seoTitle, description, pages, current } = Astro.props;
+const trail = [{ name: "Developers", path: "/developers" }, ...(current ? [{ name: title, path: `/developers/${current}` }] : [])];
+---
+<Layout {title} {seoTitle} {description} englishOnly crumbTrail={trail}>
+  <div class="mx-auto max-w-6xl px-6 py-8 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12 lg:py-12">
+    <aside class="hidden lg:block">
+      <nav aria-label="Docs" class="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6">
+        <DocsNav {pages} {current} />
+      </nav>
+    </aside>
+    <details class="mb-8 rounded-xl border border-zinc-200 lg:hidden">
+      <summary class="cursor-pointer px-4 py-3 text-ui font-medium text-zinc-900">All pages</summary>
+      <nav aria-label="Docs" class="border-t border-zinc-100 px-1 pt-4"><DocsNav {pages} {current} /></nav>
+    </details>
+    <main class="min-w-0"><slot /></main>
+  </div>
+</Layout>

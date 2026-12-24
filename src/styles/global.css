@@ -104,3 +104,27 @@
   .m-snap::-webkit-scrollbar { display: none; }
   .m-snap > * { flex: 0 0 84%; min-width: 0; scroll-snap-align: start; }
 }
+
+/* ── Developer docs ──
+   The text of /developers, which comes from Markdown and so carries no
+   classes of its own. */
+@layer components {
+  .docs-prose { @apply text-sm text-zinc-700; line-height: 1.65; overflow-wrap: break-word; }
+  .docs-prose > * + * { @apply mt-4; }
+  .docs-prose h2 { @apply mt-10 text-xl font-semibold text-zinc-900; scroll-margin-top: 6rem; }
+  .docs-prose h3 { @apply mt-8 text-base font-semibold text-zinc-900; scroll-margin-top: 6rem; }
+  .docs-prose ul { @apply list-disc space-y-1.5 ps-5; }
+  .docs-prose ol { @apply list-decimal space-y-1.5 ps-5; }
+  .docs-prose a { @apply font-medium text-brand-700 hover:underline; }
+  .docs-prose strong { @apply font-semibold text-zinc-900; }
+  .docs-prose :not(pre) > code { @apply rounded bg-zinc-100 px-1 py-0.5 font-mono text-[0.86em] text-zinc-800; }
+  .docs-prose pre { @apply overflow-x-auto rounded-xl p-4 font-mono text-xs; line-height: 1.6; }
+  .docs-code { @apply relative; }
+  .docs-code button { @apply absolute end-2 top-2 rounded-md bg-white/10 px-2 py-1 text-xs font-medium text-white backdrop-blur transition hover:bg-white/20; }
+  .docs-table { @apply overflow-x-auto rounded-xl border border-zinc-200; }
+  .docs-prose table { @apply w-full border-collapse text-start text-ui; }
+  .docs-prose th { @apply bg-zinc-50 px-3 py-2 text-start font-semibold text-zinc-900; }
+  .docs-prose td { @apply border-t border-zinc-100 px-3 py-2 align-top; min-width: 7rem; }
+  .docs-prose td:first-child code { @apply whitespace-nowrap; }
+  .docs-prose td:last-child { min-width: 16rem; }
+}

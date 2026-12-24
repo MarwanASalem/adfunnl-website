@@ -1,0 +1,72 @@
+---
+// Developer Terms. The developer portal links here where a company joins, and
+// keeps which version it accepted (DeveloperAccount::TERMS_VERSION in the app
+// repository, the date below). Change both together.
+//
+// DRAFT: written from how the product works. A lawyer reads it before the
+// first outside company is invited. Kept out of search until then.
+import Layout from "../../layouts/Layout.astro";
+
+const TITLE = "Developer Terms";
+const VERSION = "Version of 24 December 2026";
+const INTRO = "These terms apply on top of the Terms of Service to any company that opens an AdFunnl developer account. The API is run by Funnl Suite LLC (\"AdFunnl\", \"we\"). The company that opens the account is \"you\". By ticking the box when you join, you accept them on behalf of your company.";
+
+const SECTIONS: { title: string; body: string[] }[] = [
+  { title: "1. Your developer account", body: [
+    "The account belongs to your company. You are responsible for what everyone you invite to it does, and for keeping its contact email one that you read: we write there about your apps, security and changes to the API.",
+  ] },
+  { title: "2. What an app may read", body: [
+    "An app in development reads the invented data of your own account and nothing else. Customers can connect an app only after we have reviewed and approved it, and only with the permissions we approved.",
+    "Each person who connects your app chooses the workspace and brands it may read, and can disconnect it at any time.",
+  ] },
+  { title: "3. Data you receive", body: [
+    "The data belongs to the business that connected your app. You may use it only to provide your app to that business, and as you described it to them and to us.",
+    "You agree not to:",
+    "• Sell the data, or pass it to anyone except suppliers who need it to run your app and protect it as you do.\n• Use it for advertising, or to build profiles of people or audiences.\n• Combine the data of different businesses to compare them, or publish it, without their written consent.\n• Train a general AI model on it.",
+    "When a business disconnects your app or asks you to, delete its data within 30 days, unless the law requires you to keep it.",
+  ] },
+  { title: "4. Data from ad platforms and stores", body: [
+    "Some of the data comes from platforms such as Meta, TikTok, Snapchat and Google, which have their own rules for it. You follow those rules too. We may leave a platform out of the API, or take it out, when its rules require it.",
+  ] },
+  { title: "5. Security", body: [
+    "Keep secrets and tokens on your server and store them encrypted. Tell us at support@adfunnl.com within 48 hours if one leaks, or if someone who shouldn't have had the data may have seen it.",
+  ] },
+  { title: "6. Fair use", body: [
+    "Stay within the limits in the docs and don't work around them, for example with several apps for one product. Don't use the API to copy AdFunnl itself, or to test its security without our written consent.",
+  ] },
+  { title: "7. Our name", body: [
+    "You may say that your app works with AdFunnl. Don't use our name or logo in your app's name, and don't suggest that we made or recommend it.",
+  ] },
+  { title: "8. Changes to the API", body: [
+    "Version 1 only gains things, as the docs describe. If we have to retire it, we tell you by email at least 6 months ahead, unless the law, a platform or security leaves us no such time.",
+  ] },
+  { title: "9. Suspending and ending", body: [
+    "We may suspend an app or account at once when it puts data at risk or breaks these terms. We tell you why, and you can reply before we make a final decision. You can delete your apps at any time, or ask us to close the account.",
+  ] },
+  { title: "10. Cost and liability", body: [
+    "The API and its sample data are free. They are provided as they are, without a promise that they are always available or free of errors. To the maximum extent permitted by law, we aren't liable for indirect or consequential losses from their use.",
+  ] },
+  { title: "11. Changes to these terms", body: [
+    "We tell you by email at least 30 days before a change to these terms applies. If you don't agree, stop using the API and ask us to close your account.",
+  ] },
+];
+---
+
+<Layout title={TITLE} description="The terms for companies that build apps on the AdFunnl API." noindex englishOnly
+  crumbTrail={[{ name: "Developers", path: "/developers" }, { name: TITLE, path: "/developers/terms" }]}>
+  <main class="mx-auto max-w-3xl px-6 py-16 md:py-20">
+    <h1 class="font-display text-3xl font-bold tracking-tight text-zinc-900">{TITLE}</h1>
+    <p class="mt-2 text-sm text-zinc-500">{VERSION}</p>
+    <p class="mt-6 text-[15px] leading-relaxed text-zinc-600">{INTRO}</p>
+    <div class="mt-10 space-y-10">
+      {SECTIONS.map((section) => (
+        <section>
+          <h2 class="text-lg font-semibold text-zinc-900">{section.title}</h2>
+          <div class="mt-2 space-y-2">
+            {section.body.map((p) => <p class="whitespace-pre-line text-[15px] leading-relaxed text-zinc-600">{p}</p>)}
+          </div>
+        </section>
+      ))}
+    </div>
+  </main>
+</Layout>

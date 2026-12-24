@@ -28,11 +28,21 @@ const git = (...args: string[]) => {
 // the whole site as changed on each deploy. No lastmod beats a wrong one.
 const datable = git("rev-parse", "--is-shallow-repository") === "false";
 
+// The developer docs are one page file for many addresses, one for each
+// Markdown page in src/content/developers.
+const docs = Object.keys(import.meta.glob("../content/developers/**/*.md")).map((key) => ({
+  route: key.replace("../content", "").replace(/\.md$/, ""),
+  file: join(process.cwd(), "src", key.slice(3)),
+  source: "",
+}));
+
 const entries = pages
+  .filter((key) => !key.includes("["))
   .map((key) => {
     const file = join(PAGES_DIR, key);
     return { route: toRoute(key), file, source: readFileSync(file, "utf8") };
   })
+  .concat(docs)
   .filter((p) => !/<Layout\b[^>]*\bnoindex\b/s.test(p.source))
   .sort((a, b) => toEn(a.route).localeCompare(toEn(b.route)) || a.route.localeCompare(b.route));
 

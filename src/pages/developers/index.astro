@@ -1,0 +1,43 @@
+---
+import DocsShell from "../../components/DocsShell.astro";
+import { docPages, INTRO } from "../../lib/developer-docs";
+
+const TITLE = "AdFunnl for developers";
+const FACTS = [
+  { title: "Read only", body: "Every call is a GET and answers in JSON. An app can't change an ad, a budget or a store." },
+  { title: "Connected by its user", body: "People sign in with OAuth, pick a workspace and its brands, and can disconnect your app at any time." },
+  { title: "Sample data included", body: "A developer account has two invented brands to build on, with ads, a store and 90 days of figures." },
+];
+const STATUS = "Developer accounts are by invitation for now, and apps work on sample data only. Customers can connect an app once AdFunnl has reviewed it, and reviews aren't open yet.";
+const FOR_AI = "Working with an AI assistant? Give it";
+
+const pages = await docPages();
+const guides = pages.filter((p) => p.data.group === "Guides");
+---
+<DocsShell title={TITLE} seoTitle="AdFunnl API: developer docs" description={INTRO} {pages}>
+  <h1 class="font-display text-3xl font-bold tracking-tight text-zinc-900">{TITLE}</h1>
+  <p class="mt-3 max-w-2xl text-base text-zinc-600">{INTRO}</p>
+  <div class="mt-6 flex flex-wrap gap-3">
+    <a href="/developers/quickstart" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700">Quickstart</a>
+    <a href="https://app.adfunnl.com/developers" class="rounded-lg border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50">Developer portal</a>
+  </div>
+  <p class="mt-6 max-w-2xl rounded-xl bg-brand-50 px-4 py-3 text-ui leading-relaxed text-brand-900">{STATUS}</p>
+  <div class="mt-10 grid gap-6 sm:grid-cols-3">
+    {FACTS.map((f) => (
+      <div>
+        <h2 class="text-sm font-semibold text-zinc-900">{f.title}</h2>
+        <p class="mt-1 text-ui leading-relaxed text-zinc-600">{f.body}</p>
+      </div>
+    ))}
+  </div>
+  <h2 class="mt-12 text-lg font-semibold text-zinc-900">Guides</h2>
+  <ul class="mt-3 divide-y divide-zinc-100 border-y border-zinc-100">
+    {guides.map((p) => (
+      <li><a href={`/developers/${p.id}`} class="block py-3 hover:bg-zinc-50">
+        <span class="text-sm font-medium text-brand-700">{p.data.title}</span>
+        <span class="mt-0.5 block text-ui text-zinc-600">{p.data.summary}</span>
+      </a></li>
+    ))}
+  </ul>
+  <p class="mt-8 text-ui text-zinc-600">{FOR_AI} <a class="font-medium text-brand-700 hover:underline" href="/developers/llms-full.txt">every page in one file</a> or the <a class="font-medium text-brand-700 hover:underline" href="/developers/openapi.yaml">OpenAPI definition</a>.</p>
+</DocsShell>

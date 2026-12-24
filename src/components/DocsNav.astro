@@ -1,0 +1,18 @@
+---
+import type { DocPage } from "../lib/developer-docs";
+interface Props { pages: DocPage[]; current?: string }
+const { pages, current } = Astro.props;
+---
+{["Guides", "Reference"].map((group) => (
+  <div class="mb-6">
+    <p class="mb-2 px-3 text-xs font-semibold text-zinc-900">{group}</p>
+    <ul>
+      {pages.filter((p) => p.data.group === group).map((p) => (
+        <li>
+          <a href={`/developers/${p.id}`} aria-current={p.id === current ? "page" : undefined}
+             class:list={["block rounded-lg px-3 py-1.5 text-ui transition", p.id === current ? "bg-brand-50 font-medium text-brand-700" : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"]}>{p.data.title}</a>
+        </li>
+      ))}
+    </ul>
+  </div>
+))}

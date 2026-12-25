@@ -21,4 +21,4 @@ The figures are made when you join, which takes about a minute. After 30 days wi
 
 ## Reading customers' data
 
-AdFunnl reviews an app before customers can connect it. Reviews aren't open yet. When they are, approval changes nothing in your code: the same app, client id and calls start working for the workspaces of the people who approve it.
+AdFunnl reviews an app before customers can connect it: see [Getting your app approved](/developers/getting-approved). Approval changes nothing in your code. The same app, client id and calls start working for the workspaces of the people who connect it.

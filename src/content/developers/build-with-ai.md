@@ -27,7 +27,7 @@ The **Apps** page of the [developer portal](https://app.adfunnl.com/developers) 
 | Make apps, and change their name, addresses and permissions after you confirm, if you may | Delete an app |
 | Give starter code with your client id in it | See, make or stop a secret |
 | Try calls on your sample data, if you may connect apps | Reach any customer's data |
-| Show an app's usage and find a failed call by its `request_id` | Have an app approved for customers |
+| Show an app's usage and find a failed call by its `request_id` | Send an app in for [review](/developers/getting-approved) |
 
 An app made from a chat has no secret yet. You make it on the app's **Keys** page. You see and disconnect the assistants on the portal's **Account** page.
 

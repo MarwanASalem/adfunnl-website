@@ -46,6 +46,7 @@ Full pricing page: https://www.adfunnl.com/pricing
 Bought by card on the Plans page in the app (https://app.adfunnl.com/plans) and renewed with the plan: monthly, or yearly at ten months' price on an annual plan.
 
 - Extra seat: $8 / EGP 490 per seat per month, on Solo and Growth. Adds one more teammate who can sign in and work on your brands. Solo includes 1 seat and Growth includes 3. Agency includes 10 seats; beyond that is Enterprise.
+- Brand pack: $17 / EGP 990 per pack per month, on Solo, Growth and Agency. Each pack adds 5 brands and 25 ad accounts on top of the plan. More than one pack can be added, and the plan can renew with fewer.
 - Hourly sync: $17 / EGP 990 per month, on Solo and Growth. Refreshes ad and store data every hour instead of every 12 hours (Solo) or 6 hours (Growth), like Agency.
 - 6-hour sync: $8 / EGP 490 per month, on Solo. Refreshes ad and store data every 6 hours instead of every 12, like Growth. Hourly sync replaces it.
 - Order attribution: free during the beta, on every plan including Free. Matches every order in your store to the ad, campaign or channel that brought the customer in, so each sale is counted once. Shopify, Salla and Zid stores, and websites with Google Tag Manager, for now. A workspace owner or admin turns it on in the app.

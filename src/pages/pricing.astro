@@ -128,6 +128,15 @@ const addons: Addon[] = [
     cta: "Add it on the Plans page",
   },
   {
+    name: "Brand pack",
+    egp: ADDON_PRICES.brandPack.egp,
+    usd: ADDON_PRICES.brandPack.usd,
+    unit: "/ pack / month",
+    onPlans: "For Solo, Growth and Agency.",
+    body: "Adds 5 brands and 25 ad accounts on top of your plan. Add more than one pack if you need more room, and renew with fewer when you need less.",
+    cta: "Add it on the Plans page",
+  },
+  {
     name: "Hourly sync",
     egp: ADDON_PRICES.hourly.egp,
     usd: ADDON_PRICES.hourly.usd,
@@ -234,12 +243,16 @@ const faqs = [
     a: "Each plan includes seats: 1 on Free and Solo, 3 on Growth and 10 on Agency. On Solo and Growth you can add more with the Extra seat add-on at EGP 490 a month per seat, paid by card on the Plans page. Beyond 10 seats, talk to us about Enterprise.",
   },
   {
+    q: "What if I need more brands than my plan includes?",
+    a: "Add a brand pack on the Plans page. Each pack adds 5 brands and 25 ad accounts for EGP 990 a month, on Solo, Growth and Agency. If a bigger plan costs less than your plan with the packs you pick, checkout shows you that before you pay.",
+  },
+  {
     q: "What does the Free plan include?",
     a: "One brand, one ad account on one ad platform, 3 dashboards, data refreshed every 12 hours and the last month of history, for one person. Your store doesn't count as an ad account, on Free or any other plan. The AI assistant comes with the paid plans.",
   },
   {
     q: "How do I get an add-on?",
-    a: "From the Plans page in AdFunnl. Extra seats, hourly sync and 6-hour sync are paid by card and renew with your plan: monthly, or yearly at ten months' price on an annual plan. Order attribution is free during the beta, and a workspace owner or admin turns it on. AI credit top-ups are requested on the same page and added by the AdFunnl team.",
+    a: "From the Plans page in AdFunnl. Extra seats, brand packs, hourly sync and 6-hour sync are paid by card and renew with your plan: monthly, or yearly at ten months' price on an annual plan. Order attribution is free during the beta, and a workspace owner or admin turns it on. AI credit top-ups are requested on the same page and added by the AdFunnl team.",
   },
   {
     q: "Which plan includes the AI assistant?",
@@ -437,7 +450,7 @@ const schema = [softwareApplication("en"), faqPage(faqs)];
     </div>
   </section>
 
-  <!-- Add-ons: extra seats, hourly and 6-hour sync, order attribution -->
+  <!-- Add-ons: extra seats, brand packs, hourly and 6-hour sync, order attribution -->
   <section class="border-t border-zinc-100 bg-white px-6 py-14 sm:py-20">
     <div class="mx-auto max-w-5xl">
       <div class="mx-auto max-w-2xl text-center">
@@ -446,13 +459,13 @@ const schema = [softwareApplication("en"), faqPage(faqs)];
         </span>
         <h2 class="mt-4 font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">Add to your plan</h2>
         <p class="mt-4 text-lg text-zinc-500">
-          Add seats or a faster data refresh without moving up a plan. Buy them by card on the Plans page in AdFunnl, and they renew with your plan: monthly, or yearly at ten months' price on an annual plan.
+          Add seats, brands or a faster data refresh without moving up a plan. Buy them by card on the Plans page in AdFunnl, and they renew with your plan: monthly, or yearly at ten months' price on an annual plan.
         </p>
       </div>
 
       <div class="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2">
         {addons.map((addon) => (
-          <div class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-7">
+          <div class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-7 sm:last:odd:col-span-2">
             <div class="flex flex-col gap-1">
               <h3 class="font-display text-xl font-bold text-zinc-950">{addon.name}</h3>
               {addon.freeLabel ? (

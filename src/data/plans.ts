@@ -18,7 +18,8 @@ export const PLAN_PRICES: Record<PlanKey, { name: string; usd: number; egp: numb
 
 // Every paid plan includes the AI assistant (from 1 November 2026) and ad
 // control (from 6 November 2026), so neither is an add-on. The add-ons sold
-// are extra seats (Solo and Growth), hourly sync (Solo and Growth) and 6-hour
+// are extra seats (Solo and Growth), brand packs (Solo, Growth and Agency: 5
+// brands and 25 ad accounts each), hourly sync (Solo and Growth) and 6-hour
 // sync (Solo only, hourly replaces it), bought by card on the app's Plans page
 // and renewed with the plan. On an annual plan an add-on is billed yearly at
 // ANNUAL_MONTHS times its monthly price (PlanConfig.addon_cycle_price_egp).
@@ -26,9 +27,10 @@ export const PLAN_PRICES: Record<PlanKey, { name: string; usd: number; egp: numb
 // only as credit packs (CREDIT_PACKS). Mirrors PlanConfig::ADDON_PRICING in
 // the app repo.
 export const ADDON_PRICES = {
-  seat:    { usd: 8,  egp: 490 },
-  hourly:  { usd: 17, egp: 990 },
-  sixHour: { usd: 8,  egp: 490 },
+  seat:      { usd: 8,  egp: 490 },
+  brandPack: { usd: 17, egp: 990 },
+  hourly:    { usd: 17, egp: 990 },
+  sixHour:   { usd: 8,  egp: 490 },
 };
 
 // One-off AI credit top-ups. Mirrors the visible packs of

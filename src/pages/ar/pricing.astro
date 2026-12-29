@@ -132,6 +132,15 @@ const addons: Addon[] = [
     cta: "أضفها من صفحة الباقات",
   },
   {
+    name: "حزمة علامات تجارية",
+    egp: ADDON_PRICES.brandPack.egp,
+    usd: ADDON_PRICES.brandPack.usd,
+    unit: "للحزمة شهريًا",
+    onPlans: "لباقات Solo وGrowth وAgency.",
+    body: "تضيف 5 علامات تجارية و25 حسابًا إعلانيًا فوق باقتك. أضف أكثر من حزمة إذا احتجت إلى مساحة أكبر، وجدّد بعدد أقل حين تحتاج إلى أقل.",
+    cta: "أضفها من صفحة الباقات",
+  },
+  {
     name: "مزامنة كل ساعة",
     egp: ADDON_PRICES.hourly.egp,
     usd: ADDON_PRICES.hourly.usd,
@@ -238,12 +247,16 @@ const faqs = [
     a: "كل باقة تشمل عددًا من المقاعد: مقعد واحد في Free وSolo، و3 في Growth، و10 في Agency. في Solo وGrowth يمكنك إضافة المزيد بإضافة المقعد الإضافي بسعر 490 جنيهًا شهريًا للمقعد، وتدفعها بالبطاقة من صفحة الباقات. وفوق 10 مقاعد تواصل معنا بخصوص Enterprise.",
   },
   {
+    q: "ماذا لو احتجت إلى علامات تجارية أكثر مما تشمله باقتي؟",
+    a: "أضف حزمة علامات تجارية من صفحة الباقات. كل حزمة تضيف 5 علامات تجارية و25 حسابًا إعلانيًا بسعر 990 جنيهًا شهريًا، في Solo وGrowth وAgency. وإذا كانت باقة أكبر أقل تكلفة من باقتك مع الحزم التي اخترتها، تظهر لك عند الدفع قبل أن تدفع.",
+  },
+  {
     q: "ماذا تشمل باقة Free؟",
     a: "علامة تجارية واحدة، وحسابًا إعلانيًا واحدًا على منصة إعلانية واحدة، و3 لوحات، وتحديث البيانات كل 12 ساعة، وسجل آخر شهر، لشخص واحد. ومتجرك لا يُحسب حسابًا إعلانيًا، في Free ولا في أي باقة أخرى. أما مساعد AI فيأتي مع الباقات المدفوعة.",
   },
   {
     q: "كيف أحصل على إضافة؟",
-    a: "من صفحة الباقات داخل AdFunnl. المقاعد الإضافية والمزامنة كل ساعة والمزامنة كل 6 ساعات تُدفع بالبطاقة وتتجدد مع باقتك: شهريًا، أو سنويًا بسعر عشرة أشهر في الاشتراك السنوي. ونسب الطلبات مجانية خلال الفترة التجريبية، ويفعّلها مالك مساحة العمل أو أحد مسؤوليها. أما شحن رصيد AI فتطلبه من الصفحة نفسها ويضيفه فريق AdFunnl.",
+    a: "من صفحة الباقات داخل AdFunnl. المقاعد الإضافية وحزم العلامات التجارية والمزامنة كل ساعة والمزامنة كل 6 ساعات تُدفع بالبطاقة وتتجدد مع باقتك: شهريًا، أو سنويًا بسعر عشرة أشهر في الاشتراك السنوي. ونسب الطلبات مجانية خلال الفترة التجريبية، ويفعّلها مالك مساحة العمل أو أحد مسؤوليها. أما شحن رصيد AI فتطلبه من الصفحة نفسها ويضيفه فريق AdFunnl.",
   },
   {
     q: "أي باقة تتضمن مساعد AI؟",
@@ -441,7 +454,7 @@ const schema = [softwareApplication("ar"), faqPage(faqs)];
     </div>
   </section>
 
-  <!-- Add-ons: extra seats, hourly and 6-hour sync, order attribution -->
+  <!-- Add-ons: extra seats, brand packs, hourly and 6-hour sync, order attribution -->
   <section class="border-t border-zinc-100 bg-white px-6 py-14 sm:py-20">
     <div class="mx-auto max-w-5xl">
       <div class="mx-auto max-w-2xl text-center">
@@ -450,13 +463,13 @@ const schema = [softwareApplication("ar"), faqPage(faqs)];
         </span>
         <h2 class="mt-4 font-display text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">أضف إلى باقتك</h2>
         <p class="mt-4 text-lg text-zinc-500">
-          أضف مقاعد أو تحديثًا أسرع للبيانات دون الانتقال إلى باقة أعلى. اشترها بالبطاقة من صفحة الباقات داخل AdFunnl، وتتجدد مع باقتك: شهريًا، أو سنويًا بسعر عشرة أشهر في الاشتراك السنوي.
+          أضف مقاعد أو علامات تجارية أو تحديثًا أسرع للبيانات دون الانتقال إلى باقة أعلى. اشترها بالبطاقة من صفحة الباقات داخل AdFunnl، وتتجدد مع باقتك: شهريًا، أو سنويًا بسعر عشرة أشهر في الاشتراك السنوي.
         </p>
       </div>
 
       <div class="mx-auto mt-12 grid max-w-4xl gap-5 sm:grid-cols-2">
         {addons.map((addon) => (
-          <div class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-7">
+          <div class="flex flex-col rounded-2xl border border-zinc-200 bg-white p-7 sm:last:odd:col-span-2">
             <div class="flex flex-col gap-1">
               <h3 class="font-display text-xl font-bold text-zinc-950">{addon.name}</h3>
               {addon.freeLabel ? (
